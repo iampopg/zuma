@@ -42,19 +42,19 @@ ZUMA solves all of these out of the box.
 
 ## ✨ Features
 
-| Feature | Description |
-|---|---|
-| 🛡 **Security Scanning** | 500+ checks across AWS, GCP, Azure, Kubernetes, GitHub via Prowler |
-| 🇳🇬 **Nigerian Compliance** | NITDA Cybersecurity Framework + NDPA 2023 — built-in, not an afterthought |
-| 🧠 **UBA Engine** | User & Entity Behaviour Analytics with 0–100 risk scoring and anomaly detection |
-| ☁️ **Cloud Detections** | AWS GuardDuty, GCP Security Command Center, Azure Defender — real-time polling |
-| 🤖 **AI Assistant** | MCP tool-calling AI that queries your real data (Groq cloud or local Ollama) |
-| 📊 **Analytics** | Pass/fail charts, severity trends, region heatmaps, compliance drill-down |
-| 🔒 **Auth & RBAC** | bcrypt password hashing, admin/analyst roles, first-time setup flow |
-| 📦 **Resources Inventory** | All cloud resources with finding counts and severity badges |
-| 📋 **44 Frameworks** | CIS, ISO 27001, PCI DSS, SOC 2, NIST, GDPR, HIPAA, MITRE ATT&CK, and more |
-| 🐳 **Docker Ready** | Full docker-compose with Postgres, Ollama, Prometheus, Grafana |
-| ✈️ **Air-Gap Capable** | Runs fully offline with local AI — no data leaves your network |
+| Feature                           | Description                                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| 🛡**Security Scanning**     | 500+ checks across AWS, GCP, Azure, Kubernetes, GitHub via Prowler               |
+| 🇳🇬**Nigerian Compliance** | NITDA Cybersecurity Framework + NDPA 2023 — built-in, not an afterthought       |
+| 🧠**UBA Engine**            | User & Entity Behaviour Analytics with 0–100 risk scoring and anomaly detection |
+| ☁️**Cloud Detections**    | AWS GuardDuty, GCP Security Command Center, Azure Defender — real-time polling  |
+| 🤖**AI Assistant**          | MCP tool-calling AI that queries your real data (Groq cloud or local Ollama)     |
+| 📊**Analytics**             | Pass/fail charts, severity trends, region heatmaps, compliance drill-down        |
+| 🔒**Auth & RBAC**           | bcrypt password hashing, admin/analyst roles, first-time setup flow              |
+| 📦**Resources Inventory**   | All cloud resources with finding counts and severity badges                      |
+| 📋**44 Frameworks**         | CIS, ISO 27001, PCI DSS, SOC 2, NIST, GDPR, HIPAA, MITRE ATT&CK, and more        |
+| 🐳**Docker Ready**          | Full docker-compose with Postgres, Ollama, Prometheus, Grafana                   |
+| ✈️**Air-Gap Capable**     | Runs fully offline with local AI — no data leaves your network                  |
 
 ---
 
@@ -84,27 +84,29 @@ docker compose up -d
 ZUMA includes two frameworks **not available in standard Prowler**:
 
 ### NITDA Cybersecurity Framework
+
 The National Information Technology Development Agency framework for securing government IT systems. Covers 5 control categories:
 
-| Control | Description |
-|---|---|
-| CC-1 | Identity & Access Management — MFA, least privilege, access key rotation |
-| CC-2 | Data Protection & Encryption — encryption at rest and in transit, KMS |
-| CC-3 | Audit Logging & Monitoring — CloudTrail, Config recorder, VPC flow logs |
-| CC-4 | Network Security — security group restrictions, no public S3/RDS/EC2 |
-| CC-5 | Incident Response & Recovery — GuardDuty, SecurityHub, backups |
+| Control | Description                                                               |
+| ------- | ------------------------------------------------------------------------- |
+| CC-1    | Identity & Access Management — MFA, least privilege, access key rotation |
+| CC-2    | Data Protection & Encryption — encryption at rest and in transit, KMS    |
+| CC-3    | Audit Logging & Monitoring — CloudTrail, Config recorder, VPC flow logs  |
+| CC-4    | Network Security — security group restrictions, no public S3/RDS/EC2     |
+| CC-5    | Incident Response & Recovery — GuardDuty, SecurityHub, backups           |
 
 ### NDPA 2023 (Nigeria Data Protection Act)
+
 Nigeria's primary data protection law, enforced by the Nigeria Data Protection Commission (NDPC). Key articles mapped to cloud controls:
 
-| Section | Requirement |
-|---|---|
-| Section 24 | Data Security — encryption at rest and in transit |
-| Section 25 | Access Control — MFA, least privilege, no root access keys |
-| Section 26 | Audit & Records — CloudTrail, Config, log validation |
+| Section    | Requirement                                                      |
+| ---------- | ---------------------------------------------------------------- |
+| Section 24 | Data Security — encryption at rest and in transit               |
+| Section 25 | Access Control — MFA, least privilege, no root access keys      |
+| Section 26 | Audit & Records — CloudTrail, Config, log validation            |
 | Section 27 | Breach Notification — GuardDuty, SecurityHub, CloudWatch alarms |
-| Section 34 | Data Minimisation — no public S3, RDS, EC2 |
-| Section 43 | Cross-border Transfer — S3 policies, CloudFront HTTPS |
+| Section 34 | Data Minimisation — no public S3, RDS, EC2                      |
+| Section 43 | Cross-border Transfer — S3 policies, CloudFront HTTPS           |
 
 Available for **AWS, GCP, and Azure**.
 
@@ -122,6 +124,7 @@ You: "What are my biggest risks?"
 ```
 
 **Two AI modes:**
+
 - **Groq** (cloud, fast, free tier) — for testing and development
 - **Ollama** (local, air-gap safe) — for production and government use. All inference stays on your server. No data leaves your network.
 
@@ -192,10 +195,10 @@ For offline/air-gap deployment: [OFFLINE_DEPLOY.md](OFFLINE_DEPLOY.md)
 ## 🏢 Built by Wrancorp
 
 <p>
-  <strong>ZUMA is designed, built, and maintained by <a href="https://wrancorp.com">Wrancorp</a></strong> — a technology company focused on building enterprise-grade security and cloud infrastructure tools for African governments and businesses.
+  <strong>ZUMA is designed, built, and maintained by <a href="https://wrancorp.com">Wrancorp</a></strong> — a cybersecurity company focused on building enterprise-grade security and cloud infrastructure tools for African governments and businesses.
 </p>
 
-> Wrancorp builds the tools that African enterprises need to operate securely on cloud — without compromising on data sovereignty, regulatory compliance, or operational simplicity.
+> Wrancorp builds the tools that African enterprises need to operate securely — without compromising on data sovereignty, regulatory compliance, or operational simplicity.
 
 **Contact:** [wrancorp@gmail.com](mailto:wrancorp@gmail.com) · [wrancorp.com](https://wrancorp.com)
 
@@ -206,7 +209,8 @@ For offline/air-gap deployment: [OFFLINE_DEPLOY.md](OFFLINE_DEPLOY.md)
 Contributions welcome. Please open an issue first to discuss what you'd like to change.
 
 **Core Team:**
-- Badmus ([@sawdyk123](mailto:sawdyk123@gmail.com)) — Lead Developer
+
+- Badmus ([@iampopg](mailto:sawdyk123@gmail.com)) —
 - Wrancorp Engineering Team
 
 ---
