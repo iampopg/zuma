@@ -1,0 +1,101 @@
+{% extends "base.html" %}{% set active = "resources" %}
+{% block title %}Zuma — Resources{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h1 class="text-xl font-bold">Resources Inventory</h1>
+<p class="text-sm text-zinc-500 mt-1">{{ resources|length }} unique resources from latest scan</p>
+</div>
+</div>
+
+{% if not resources %}
+<div class="text-center py-16 rounded-xl border border-zinc-800 bg-zinc-900/40">
+<p class="text-sm text-zinc-500 mb-2">No resources found</p>
+<p class="text-xs text-zinc-600">Run a scan to discover cloud resources.</p>
+</div>
+{% else %}
+
+<!-- Summary cards -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-center">
+  <p class="text-2xl font-bold text-white">{{ resources|length }}</p>
+  <p class="text-xs text-zinc-500">Total Resources</p>
+</div>
+<div class="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-center">
+  <p class="text-2xl font-bold text-red-400">{{ resources|selectattr("fail", "gt", 0)|list|length }}</p>
+  <p class="text-xs text-zinc-500">With Failures</p>
+</div>
+<div class="rounded-xl border border-[#9FD655]/20 bg-[#9FD655]/5 p-4 text-center">
+  <p class="text-2xl font-bold text-[#9FD655]">{{ resources|selectattr("fail", "equalto", 0)|list|length }}</p>
+  <p class="text-xs text-zinc-500">Clean</p>
+</div>
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-center">
+  <p class="text-2xl font-bold text-purple-400">{{ services|length }}</p>
+  <p class="text-xs text-zinc-500">Services</p>
+</div>
+</div>
+
+<!-- Filter -->
+<div class="flex gap-2 mb-4">
+<select id="f-sev" onchange="filterResources()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1.5 text-xs text-white">
+  <option value="">All severities</option>
+  <option value="critical">Critical</option>
+  <option value="high">High</option>
+  <option value="medium">Medium</option>
+  <option value="low">Low</option>
+  <option value="none">Clean only</option>
+</select>
+<input id="f-search" oninput="filterResources()" placeholder="Search resource..." class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1.5 text-xs text-white w-48 focus:border-[#9FD655] focus:outline-none">
+</div>
+
+<!-- Resources table -->
+<div class="rounded-xl border border-zinc-800 overflow-hidden">
+<table class="w-full text-sm"><thead><tr class="border-b border-zinc-800 bg-zinc-900/80">
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Resource</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Service</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Region</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Severity</th>
+<th class="px-4 py-3 text-right text-xs text-zinc-500">Pass</th>
+<th class="px-4 py-3 text-right text-xs text-zinc-500">Fail</th>
+</tr></thead><tbody id="res-body" class="divide-y divide-zinc-800">
+{% for r in resources[:500] %}
+<tr class="hover:bg-zinc-800/40 res-row" data-sev="{{ r.worst_severity }}" data-text="{{ r.resource_uid }} {{ r.services|join(' ') }}">
+<td class="px-4 py-3 text-xs text-white font-mono max-w-[300px] truncate">{{ r.resource_uid }}</td>
+<td class="px-4 py-3 text-xs text-zinc-400">{{ r.services|join(", ") }}</td>
+<td class="px-4 py-3 text-xs text-zinc-500">{{ r.regions|join(", ") }}</td>
+<td class="px-4 py-3">
+  {% if r.worst_severity != 'none' %}
+  <span class="px-2 py-0.5 rounded-full text-xs font-semibold border
+    {% if r.worst_severity == 'critical' %}bg-pink-500/15 text-pink-400 border-pink-500/30
+    {% elif r.worst_severity == 'high' %}bg-red-500/15 text-red-400 border-red-500/30
+    {% elif r.worst_severity == 'medium' %}bg-orange-500/15 text-orange-400 border-orange-500/30
+    {% else %}bg-yellow-500/15 text-yellow-400 border-yellow-500/30{% endif %}">{{ r.worst_severity }}</span>
+  {% else %}
+  <span class="px-2 py-0.5 rounded-full text-xs bg-[#9FD655]/15 text-[#9FD655] border border-[#9FD655]/30">clean</span>
+  {% endif %}
+</td>
+<td class="px-4 py-3 text-right text-xs text-[#9FD655] font-mono">{{ r.pass }}</td>
+<td class="px-4 py-3 text-right text-xs text-red-400 font-mono">{{ r.fail }}</td>
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterResources(){
+  const sev = document.getElementById('f-sev').value;
+  const search = document.getElementById('f-search').value.toLowerCase();
+  document.querySelectorAll('.res-row').forEach(row=>{
+    let show = true;
+    if(sev && row.dataset.sev !== sev) show = false;
+    if(search && !row.dataset.text.toLowerCase().includes(search)) show = false;
+    row.style.display = show ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

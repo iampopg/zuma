@@ -1,0 +1,270 @@
+{% extends "base.html" %}{% set active = "dashboard" %}
+{% block title %}Zuma — Overview{% endblock %}
+{% block content %}
+<h1 class="text-xl font-bold mb-6">Security Overview</h1>
+
+<!-- Stats row -->
+<div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 mb-6">
+  {% for label, value, color in [
+    ("Alerts", stats.total_alerts, "text-red-400"),
+    ("Critical", stats.critical, "text-pink-500"),
+    ("High", stats.high, "text-orange-400"),
+    ("At Risk", stats.entities_at_risk, "text-yellow-400"),
+    ("Findings", stats.total_findings, "text-blue-400"),
+    ("Entities", stats.total_entities, "text-purple-400"),
+    ("Scans", stats.scans_run, "text-zuma"),
+  ] %}
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <p class="text-xs text-zinc-500">{{ label }}</p>
+    <p class="text-2xl font-bold tabular-nums {{ color }}">{{ value }}</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% if not aws_configured %}
+<div class="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-6 mb-6">
+  <h3 class="text-sm font-semibold text-yellow-400 mb-2">No Providers Configured</h3>
+  <p class="text-xs text-zinc-400 mb-3">Connect a cloud provider to start scanning.</p>
+  <a href="/providers" class="inline-block rounded-lg bg-[#9FD655] px-4 py-2 text-sm font-semibold text-black hover:bg-[#8bc847]">Configure Providers</a>
+</div>
+{% endif %}
+
+<!-- Charts row -->
+{% if pass_fail.pass or pass_fail.fail %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+
+  <!-- Donut chart -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <p class="text-xs text-zinc-500 mb-3">Pass / Fail Rate</p>
+    <div class="flex items-center justify-center">
+      <div class="relative w-36 h-36">
+        <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+          {% set total = pass_fail.pass + pass_fail.fail %}
+          {% set pass_pct = (pass_fail.pass / total * 100) if total > 0 else 0 %}
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#27272a" stroke-width="3"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#9FD655" stroke-width="3"
+            stroke-dasharray="{{ pass_pct }} {{ 100 - pass_pct }}" stroke-linecap="round"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#f87171" stroke-width="3"
+            stroke-dasharray="{{ 100 - pass_pct }} {{ pass_pct }}" stroke-dashoffset="-{{ pass_pct }}" stroke-linecap="round"/>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span class="text-2xl font-bold {% if pass_pct >= 70 %}text-[#9FD655]{% elif pass_pct >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ "%.0f"|format(pass_pct) }}%</span>
+          <span class="text-xs text-zinc-500">pass rate</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex justify-center gap-4 mt-3 text-xs">
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#9FD655]"></span> Pass {{ pass_fail.pass }}</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-400"></span> Fail {{ pass_fail.fail }}</span>
+    </div>
+  </div>
+
+  <!-- Severity breakdown -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <p class="text-xs text-zinc-500 mb-3">Failures by Severity</p>
+    <div class="space-y-3">
+      {% set fail_total = sev_counts.critical + sev_counts.high + sev_counts.medium + sev_counts.low %}
+      {% for sev, color, bg in [("critical","text-pink-400","bg-pink-500"),("high","text-red-400","bg-red-400"),("medium","text-orange-400","bg-orange-400"),("low","text-yellow-400","bg-yellow-400")] %}
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="{{ color }} capitalize font-medium">{{ sev }}</span>
+          <span class="text-zinc-500">{{ sev_counts[sev] }}</span>
+        </div>
+        <div class="h-2 rounded-full bg-zinc-800">
+          {% set pct = (sev_counts[sev] / fail_total * 100) if fail_total > 0 else 0 %}
+          <div class="h-full rounded-full {{ bg }}" style="width:{{ pct|round|int }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Top failing services -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <p class="text-xs text-zinc-500 mb-3">Top Failing Services</p>
+    <div class="space-y-2">
+      {% for svc, count in svc_sorted %}
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-zinc-300 w-28 truncate font-mono">{{ svc }}</span>
+        <div class="flex-1 h-2 rounded-full bg-zinc-800">
+          {% set pct = (count / pass_fail.fail * 100) if pass_fail.fail > 0 else 0 %}
+          <div class="h-full rounded-full bg-red-400/70" style="width:{{ pct|round|int }}%"></div>
+        </div>
+        <span class="text-xs text-zinc-500 w-6 text-right">{{ count }}</span>
+      </div>
+      {% endfor %}
+      {% if not svc_sorted %}
+      <p class="text-xs text-zinc-600 text-center py-4">No data yet</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Alerts + Entities -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+  <!-- Recent Alerts -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold">Recent Alerts</h2>
+      <a href="/threats" class="text-xs text-zinc-500 hover:text-zuma">View all →</a>
+    </div>
+    {% if alerts %}
+    <div class="space-y-2">
+      {% for a in alerts[:6] %}
+      <a href="/threats/{{ a.id }}" class="flex items-start gap-3 rounded-lg border border-zinc-800 px-3 py-2 hover:bg-zinc-800/40 block">
+        <span class="mt-0.5 w-2 h-2 rounded-full shrink-0 {% if a.severity == 'critical' %}bg-pink-500{% elif a.severity == 'high' %}bg-red-400{% else %}bg-orange-400{% endif %}"></span>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-medium text-white truncate">{{ a.title }}</p>
+          <p class="text-xs text-zinc-500">{{ a.entity_id }} · {{ a.severity }}{% if a.anomaly %} · <span class="text-red-400">{{ a.anomaly }}</span>{% endif %}</p>
+        </div>
+        <span class="text-xs text-zinc-600 shrink-0">{{ a.created_at[:10] }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-center text-sm text-zinc-500 py-8">No alerts yet. Run a scan.</p>
+    {% endif %}
+  </div>
+
+  <!-- Top Risky Entities -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold">Top Risky Entities</h2>
+      <a href="/uba" class="text-xs text-zinc-500 hover:text-zuma">UBA Console →</a>
+    </div>
+    {% if entities %}
+    <div class="space-y-2">
+      {% for e in entities[:6] %}
+      <div class="flex items-center gap-3 px-1 py-2">
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-medium text-white truncate">{{ e.entity_id }}</p>
+          <p class="text-xs text-zinc-500">{{ e.finding_count }} findings · {{ e.provider }}</p>
+        </div>
+        <div class="w-24 shrink-0">
+          <div class="flex items-baseline gap-1">
+            <span class="text-sm font-bold tabular-nums {% if e.risk_score >= 80 %}text-pink-500{% elif e.risk_score >= 60 %}text-red-400{% elif e.risk_score >= 40 %}text-orange-400{% else %}text-zuma{% endif %}">{{ "%.0f"|format(e.risk_score) }}</span>
+            <span class="text-xs text-zinc-600">/100</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-zinc-800 mt-1">
+            <div class="h-full rounded-full {% if e.risk_score >= 80 %}bg-pink-500{% elif e.risk_score >= 60 %}bg-red-400{% elif e.risk_score >= 40 %}bg-orange-400{% else %}bg-zuma{% endif %}" style="width:{{ e.risk_score }}%"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-center text-sm text-zinc-500 py-8">No entities tracked yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+  <a href="/guardduty" class="group rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700">
+    <p class="text-sm font-medium text-white">Cloud Detections</p>
+    <p class="text-xs text-zinc-500">GuardDuty / SCC / Defender</p>
+  </a>
+  <a href="/scan" class="group rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700">
+    <p class="text-sm font-medium text-white">Run Scan</p>
+    <p class="text-xs text-zinc-500">All providers</p>
+  </a>
+  <a href="/compliance" class="group rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700">
+    <p class="text-sm font-medium text-white">Compliance</p>
+    <p class="text-xs text-zinc-500">NITDA, NDPA, CIS</p>
+  </a>
+  <a href="/resources" class="group rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700">
+    <p class="text-sm font-medium text-white">Resources</p>
+    <p class="text-xs text-zinc-500">Cloud inventory</p>
+  </a>
+  <a href="/ai" class="group rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700">
+    <p class="text-sm font-medium text-white">AI Assistant</p>
+    <p class="text-xs text-zinc-500">Ask about findings</p>
+  </a>
+</div>
+
+<!-- Severity Over Time -->
+{% if sev_trend and sev_trend != '[]' %}
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 mt-6">
+  <p class="text-xs text-zinc-500 mb-3">Severity Trend Across Scans</p>
+  <canvas id="sev-chart" height="180"></canvas>
+</div>
+{% endif %}
+
+<!-- Compliance Watchlist + Top Failing Checks -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
+  {% if comp_watchlist %}
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold">Compliance Watchlist</h2>
+      <a href="/compliance" class="text-xs text-zinc-500 hover:text-zuma">View all →</a>
+    </div>
+    <div class="space-y-2">
+      {% for c in comp_watchlist %}
+      <a href="/compliance/{{ c.id }}" class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-zinc-800/40 block">
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-medium text-white truncate">{{ c.name }}</p>
+          <p class="text-xs text-zinc-600">✓{{ c.pass }} ✗{{ c.fail }}</p>
+        </div>
+        <div class="w-16 shrink-0">
+          <div class="text-right text-xs font-bold tabular-nums {% if c.pass_rate >= 70 %}text-[#9FD655]{% elif c.pass_rate >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ c.pass_rate }}%</div>
+          <div class="h-1 rounded-full bg-zinc-800 mt-1">
+            <div class="h-full rounded-full {% if c.pass_rate >= 70 %}bg-[#9FD655]{% elif c.pass_rate >= 40 %}bg-orange-400{% else %}bg-red-400{% endif %}" style="width:{{ c.pass_rate }}%"></div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if top_checks %}
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <h2 class="text-sm font-semibold mb-4">Top Failing Checks</h2>
+    <div class="space-y-2">
+      {% for check_id, count in top_checks %}
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-zinc-300 flex-1 truncate font-mono">{{ check_id }}</span>
+        <div class="w-20 h-1.5 rounded-full bg-zinc-800">
+          {% set max_count = top_checks[0][1] if top_checks else 1 %}
+          <div class="h-full rounded-full bg-red-400/70" style="width:{{ (count / max_count * 100)|round|int }}%"></div>
+        </div>
+        <span class="text-xs text-red-400 w-6 text-right font-mono">{{ count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if sev_trend and sev_trend != '[]' %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+const data = {{ sev_trend|safe }};
+if(data.length > 0){
+  new Chart(document.getElementById('sev-chart'), {
+    type: 'line',
+    data: {
+      labels: data.map(d => d.date),
+      datasets: [
+        {label:'Critical', data:data.map(d=>d.critical), borderColor:'#ec4899', backgroundColor:'rgba(236,72,153,0.1)', fill:true, tension:0.3},
+        {label:'High', data:data.map(d=>d.high), borderColor:'#f87171', backgroundColor:'rgba(248,113,113,0.1)', fill:true, tension:0.3},
+        {label:'Medium', data:data.map(d=>d.medium), borderColor:'#fb923c', backgroundColor:'rgba(251,146,60,0.1)', fill:true, tension:0.3},
+        {label:'Low', data:data.map(d=>d.low), borderColor:'#facc15', backgroundColor:'rgba(250,204,21,0.1)', fill:true, tension:0.3},
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {legend:{labels:{color:'#a1a1aa',font:{size:11}}}},
+      scales: {
+        x: {ticks:{color:'#52525b'}, grid:{color:'#27272a'}},
+        y: {ticks:{color:'#52525b'}, grid:{color:'#27272a'}, beginAtZero:true}
+      }
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

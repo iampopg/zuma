@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% set active = "services" %}
+{% block title %}Zuma — Services{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+<h1 class="text-xl font-bold mb-2">Cloud Services</h1>
+<p class="text-sm text-zinc-500 mb-6">{{ services|length }} services scanned in latest assessment</p>
+
+{% if not services %}
+<div class="text-center py-16 rounded-xl border border-zinc-800 bg-zinc-900/40">
+<p class="text-sm text-zinc-500">No services data. Run a scan first.</p>
+</div>
+{% else %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+{% for s in services %}
+{% set total = s.pass + s.fail %}
+{% set pct = (s.pass / total * 100)|round|int if total > 0 else 0 %}
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 hover:border-zinc-700">
+  <div class="flex items-center justify-between mb-2">
+    <h3 class="text-sm font-semibold text-white font-mono">{{ s.name }}</h3>
+    <span class="text-sm font-bold tabular-nums {% if pct >= 70 %}text-[#9FD655]{% elif pct >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ pct }}%</span>
+  </div>
+  <div class="h-1.5 rounded-full bg-zinc-800 mb-2">
+    <div class="h-full rounded-full {% if pct >= 70 %}bg-[#9FD655]{% elif pct >= 40 %}bg-orange-400{% else %}bg-red-400{% endif %}" style="width:{{ pct }}%"></div>
+  </div>
+  <div class="flex justify-between text-xs text-zinc-500">
+    <span>✓{{ s.pass }} ✗{{ s.fail }}</span>
+    <span>{{ s.resources }} resources</span>
+  </div>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

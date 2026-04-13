@@ -1,0 +1,207 @@
+{% extends "base.html" %}{% set active = "ai" %}
+{% block title %}Zuma — AI Assistant{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <div class="flex items-center gap-3 mb-6">
+    <h1 class="text-xl font-bold">AI Security Assistant</h1>
+    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#9FD655]/15 text-[#9FD655] border border-[#9FD655]/30">Groq LLM</span>
+    <button onclick="document.getElementById('config-modal').classList.toggle('hidden')" class="ml-auto rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">⚙ Configure</button>
+  </div>
+
+  <!-- Config modal -->
+  <div id="config-modal" class="{% if ai_configured %}hidden{% endif %} mb-6 rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+    <p class="text-sm font-semibold text-zinc-300 mb-1">AI Configuration</p>
+    <p class="text-xs text-zinc-500 mb-4">Choose Local LLM (Ollama) for data sovereignty, or Groq (free cloud) for quick setup.</p>
+    <div class="mb-4">
+      <label class="text-xs text-zinc-400">AI Provider</label>
+      <select id="ai-provider" onchange="toggleProvider()" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:border-[#9FD655] focus:outline-none">
+        <option value="local">Local LLM (Ollama) — Data stays on-premises</option>
+        <option value="groq">Groq Cloud (Free) — Faster, needs API key</option>
+      </select>
+    </div>
+    <!-- Local config -->
+    <div id="local-cfg" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-xs text-zinc-400">Ollama URL</label>
+        <input id="ai-local-url" type="text" value="http://localhost:11434" placeholder="http://localhost:11434" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white font-mono focus:border-[#9FD655] focus:outline-none">
+      </div>
+      <div>
+        <label class="text-xs text-zinc-400">Model</label>
+        <input id="ai-local-model" type="text" value="llama3.2:3b" placeholder="llama3.2:3b" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white font-mono focus:border-[#9FD655] focus:outline-none">
+        <p class="text-xs text-zinc-600 mt-1">Run: <span class="text-zinc-400 font-mono">ollama pull llama3.2:3b</span></p>
+      </div>
+    </div>
+    <!-- Groq config -->
+    <div id="groq-cfg" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-xs text-zinc-400">Groq API Key</label>
+        <div class="relative mt-1">
+          <input id="ai-key" type="password" placeholder="gsk_..." class="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 pr-9 text-sm text-white font-mono focus:border-[#9FD655] focus:outline-none">
+          <button type="button" onclick="const i=document.getElementById('ai-key');i.type=i.type==='password'?'text':'password'" class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 p-1">👁</button>
+        </div>
+        <p class="text-xs text-zinc-600 mt-1">Free at <a href="https://console.groq.com/keys" target="_blank" class="text-[#9FD655] hover:underline">console.groq.com/keys</a></p>
+      </div>
+      <div>
+        <label class="text-xs text-zinc-400">Model</label>
+        <select id="ai-groq-model" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:border-[#9FD655] focus:outline-none">
+          <option value="llama-3.3-70b-versatile">Llama 3.3 70B (best)</option>
+          <option value="llama-3.1-8b-instant">Llama 3.1 8B (fast)</option>
+          <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="saveAI()" class="rounded-lg bg-[#9FD655] px-4 py-2 text-xs font-semibold text-black hover:bg-[#8bc847]">Save & Connect</button>
+    <span id="ai-status" class="ml-3 text-xs"></span>
+  </div>
+
+  {% if not ai_configured %}
+  <div class="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 mb-6">
+    <p class="text-sm text-yellow-400 font-semibold mb-1">AI Not Configured</p>
+    <p class="text-xs text-zinc-400">Enter your Groq API key above to enable the AI assistant. It's free — <a href="https://console.groq.com/keys" target="_blank" class="text-[#9FD655] hover:underline">get a key here</a>.</p>
+  </div>
+  {% endif %}
+
+  <!-- Context cards -->
+  <div class="grid grid-cols-2 gap-3 mb-6">
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="text-xs text-zinc-500 mb-2">Top Risks (AI sees this)</p>
+      {% for e in entities %}
+      <div class="flex items-center justify-between text-xs py-1">
+        <span class="text-zinc-300 truncate">{{ e.entity_id }}</span>
+        <span class="font-bold {% if e.risk_score >= 80 %}text-pink-400{% elif e.risk_score >= 60 %}text-red-400{% else %}text-orange-400{% endif %}">{{ "%.0f"|format(e.risk_score) }}</span>
+      </div>
+      {% endfor %}
+      {% if not entities %}<p class="text-xs text-zinc-600">No entities yet</p>{% endif %}
+    </div>
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <p class="text-xs text-zinc-500 mb-2">Recent Alerts (AI sees this)</p>
+      {% for a in alerts %}
+      <div class="flex items-center gap-2 text-xs py-1">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0 {% if a.severity == 'critical' %}bg-pink-500{% elif a.severity == 'high' %}bg-red-400{% else %}bg-orange-400{% endif %}"></span>
+        <span class="text-zinc-300 truncate">{{ a.title }}</span>
+      </div>
+      {% endfor %}
+      {% if not alerts %}<p class="text-xs text-zinc-600">No alerts yet</p>{% endif %}
+    </div>
+  </div>
+
+  <!-- Scan selector -->
+  <div class="mb-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <p class="text-xs text-zinc-500 mb-2">Feed a scan report to AI</p>
+    <select id="scan-select" class="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white focus:border-[#9FD655] focus:outline-none">
+      <option value="">Live data only (alerts + entities)</option>
+      {% for s in completed_scans %}
+      <option value="{{ s.id }}">{{ s.provider|upper }} — {{ s.compliance }} — {{ s.started[:10] }} (✓{{ s.stats.pass }} ✗{{ s.stats.fail }})</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <!-- Chat -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+    <div id="chat-messages" class="h-[400px] overflow-y-auto p-4 space-y-4">
+      <div class="flex gap-3">
+        <div class="w-7 h-7 rounded-lg bg-[#9FD655]/20 flex items-center justify-center shrink-0"><span class="text-xs font-bold text-[#9FD655]">AI</span></div>
+        <div class="rounded-xl bg-zinc-800/60 px-4 py-3 text-sm text-zinc-300 leading-relaxed max-w-[80%]">
+          I'm Zuma's AI assistant powered by Groq LLM. I can see your live security data — entities, risk scores, alerts, and findings. Ask me anything about your security posture, compliance, or how to fix issues.
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-zinc-800 p-3 flex gap-2">
+      <input id="chat-input" type="text" placeholder="Ask about your security..." class="flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white focus:border-[#9FD655] focus:outline-none" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()" id="send-btn" class="rounded-lg bg-[#9FD655] px-5 py-2.5 text-sm font-semibold text-black hover:bg-[#8bc847]">Send</button>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-2 mt-4">
+    <button onclick="ask('What are my most critical security issues?')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">Critical issues?</button>
+    <button onclick="ask('How do I comply with NITDA Cybersecurity Framework?')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">NITDA compliance</button>
+    <button onclick="ask('Explain NDPA 2023 requirements')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">NDPA 2023</button>
+    <button onclick="ask('What should I fix first?')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">Fix priority</button>
+    <button onclick="ask('Give me a full security posture summary')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">Security summary</button>
+    <button onclick="ask('What is the risk of not enabling CloudTrail?')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white hover:border-zinc-500">CloudTrail risk</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chatHistory = [];
+function toggleProvider(){
+  const p = document.getElementById('ai-provider').value;
+  document.getElementById('local-cfg').classList.toggle('hidden', p!=='local');
+  document.getElementById('groq-cfg').classList.toggle('hidden', p!=='groq');
+}
+
+function saveAI(){
+  const provider = document.getElementById('ai-provider').value;
+  const data = {provider: provider};
+  const st = document.getElementById('ai-status');
+  if(provider === 'groq'){
+    data.groq_key = document.getElementById('ai-key').value.trim();
+    data.groq_model = document.getElementById('ai-groq-model').value;
+    if(!data.groq_key){ st.textContent='Enter Groq key'; st.className='ml-3 text-xs text-red-400'; return; }
+  } else {
+    data.local_url = document.getElementById('ai-local-url').value.trim();
+    data.local_model = document.getElementById('ai-local-model').value.trim();
+  }
+  fetch('/api/ai/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  .then(r=>{
+    console.log("[DEBUG] Save AI Config response status:", r.status);
+    return r.json();
+  }).then(d=>{
+    console.log("[DEBUG] Save AI Config data:", d);
+    st.textContent='\u2713 Saved! Try chatting.'; st.className='ml-3 text-xs text-[#9FD655]';
+    document.getElementById('config-modal').classList.add('hidden');
+    // Optional: reload to refresh context
+    setTimeout(()=>location.reload(), 1000);
+  });
+}
+
+function addMsg(text, isUser){
+  const box = document.getElementById('chat-messages');
+  // Simple markdown: **bold**, \n, bullet
+  const md = text.replace(/\*\*(.*?)\*\*/g,'<strong class="text-white">$1</strong>')
+               .replace(/\n/g,'<br>').replace(/^- /gm,'• ');
+  const html = isUser
+    ? `<div class="flex gap-3 justify-end"><div class="rounded-xl bg-[#9FD655]/20 px-4 py-3 text-sm text-white max-w-[80%]">${md}</div><div class="w-7 h-7 rounded-lg bg-zinc-700 flex items-center justify-center shrink-0"><span class="text-xs">You</span></div></div>`
+    : `<div class="flex gap-3"><div class="w-7 h-7 rounded-lg bg-[#9FD655]/20 flex items-center justify-center shrink-0"><span class="text-xs font-bold text-[#9FD655]">AI</span></div><div class="rounded-xl bg-zinc-800/60 px-4 py-3 text-sm text-zinc-300 leading-relaxed max-w-[80%]">${md}</div></div>`;
+  box.insertAdjacentHTML('beforeend', html);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addThinking(){
+  const box = document.getElementById('chat-messages');
+  box.insertAdjacentHTML('beforeend',
+    `<div id="thinking" class="flex gap-3"><div class="w-7 h-7 rounded-lg bg-[#9FD655]/20 flex items-center justify-center shrink-0"><span class="text-xs font-bold text-[#9FD655]">AI</span></div><div class="rounded-xl bg-zinc-800/60 px-4 py-3 text-sm text-zinc-500 animate-pulse">Thinking...</div></div>`);
+  box.scrollTop = box.scrollHeight;
+}
+
+function removeThinking(){ const el=document.getElementById('thinking'); if(el) el.remove(); }
+
+function sendMsg(){
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value = '';
+  addMsg(msg, true);
+  chatHistory.push({role:'user',content:msg});
+  addThinking();
+  document.getElementById('send-btn').disabled = true;
+
+  fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:msg, scan_id: document.getElementById('scan-select').value, history: chatHistory})})
+  .then(r=>r.json()).then(d=>{
+    removeThinking();
+    if(d.error){ addMsg('⚠️ ' + d.error, false); }
+    else{ addMsg(d.answer, false); chatHistory.push({role:'assistant',content:d.answer}); }
+    document.getElementById('send-btn').disabled = false;
+  }).catch(()=>{
+    removeThinking();
+    addMsg('⚠️ Failed to reach AI. Check your API key.', false);
+    document.getElementById('send-btn').disabled = false;
+  });
+}
+
+function ask(msg){ document.getElementById('chat-input').value=msg; sendMsg(); }
+</script>
+{% endblock %}

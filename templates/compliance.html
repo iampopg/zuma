@@ -1,0 +1,85 @@
+{% extends "base.html" %}{% set active = "compliance" %}
+{% block title %}Zuma — Compliance{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-xl font-bold">Compliance Frameworks</h1>
+    <div class="flex items-center gap-2 mt-1">
+      <p class="text-sm text-zinc-500">{{ frameworks|length }} frameworks detected</p>
+      {% if current_scan %}
+      <span class="text-zinc-700">•</span>
+      <p class="text-xs text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+        Results from: <span class="text-zuma font-mono">{{ current_scan.id }}</span> 
+        <span class="text-zinc-600 ml-1">({{ current_scan.started_at.strftime('%Y-%m-%d %H:%M') }})</span>
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    {% if all_scans %}
+    <select onchange="window.location.href='/compliance?scan_id='+this.value" class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs text-white focus:border-zuma focus:outline-none">
+      <option value="">Latest Scan</option>
+      {% for s in all_scans %}
+      <option value="{{ s.scan_id }}" {% if current_scan and current_scan.id == s.scan_id %}selected{% endif %}>
+        {{ s.started[:16] }} — {{ s.provider|upper }} ({{ s.scan_id }})
+      </option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <a href="/scan" class="rounded-lg bg-zuma px-4 py-2 text-xs font-semibold text-black hover:bg-zuma-dark shrink-0">Run New Scan</a>
+  </div>
+</div>
+
+{% if not frameworks %}
+<div class="text-center py-16 rounded-xl border border-zinc-800 bg-zinc-900/40">
+<p class="text-sm text-zinc-500 mb-2">No compliance data yet</p>
+<p class="text-xs text-zinc-600">Run a scan to see compliance posture across frameworks.</p>
+</div>
+{% else %}
+
+<!-- Nigerian frameworks first -->
+{% set nigerian = frameworks|selectattr("id", "in", ["NITDA-Cybersecurity-Framework-1.0", "NDPA-2023-2023"])|list %}
+{% if nigerian %}
+<p class="text-xs text-zinc-500 uppercase tracking-widest mb-3 mt-2">🇳🇬 Nigerian Frameworks</p>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+{% for f in nigerian %}
+<a href="/compliance/{{ f.id }}" class="block rounded-xl border border-[#9FD655]/20 bg-[#9FD655]/5 p-5 hover:border-[#9FD655]/40 transition-colors">
+  <div class="flex items-center justify-between mb-3">
+    <h3 class="text-sm font-semibold text-white">{{ f.name }}</h3>
+    <span class="text-lg font-bold {% if f.pass_rate >= 70 %}text-[#9FD655]{% elif f.pass_rate >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ f.pass_rate }}%</span>
+  </div>
+  <div class="h-2 rounded-full bg-zinc-800 mb-2">
+    <div class="h-full rounded-full {% if f.pass_rate >= 70 %}bg-[#9FD655]{% elif f.pass_rate >= 40 %}bg-orange-400{% else %}bg-red-400{% endif %}" style="width:{{ f.pass_rate }}%"></div>
+  </div>
+  <div class="flex justify-between text-xs text-zinc-500">
+    <span>{{ f.pass }} pass · {{ f.fail }} fail</span>
+    <span>{{ f.requirements_count }} requirements</span>
+  </div>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+
+<!-- All other frameworks -->
+<p class="text-xs text-zinc-500 uppercase tracking-widest mb-3">All Frameworks</p>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+{% for f in frameworks %}
+<a href="/compliance/{{ f.id }}" class="block rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 hover:border-zinc-700 transition-colors">
+  <div class="flex items-center justify-between mb-2">
+    <h3 class="text-xs font-semibold text-white truncate flex-1 mr-2">{{ f.name }}</h3>
+    <span class="text-sm font-bold tabular-nums {% if f.pass_rate >= 70 %}text-[#9FD655]{% elif f.pass_rate >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ f.pass_rate }}%</span>
+  </div>
+  <div class="h-1.5 rounded-full bg-zinc-800 mb-2">
+    <div class="h-full rounded-full {% if f.pass_rate >= 70 %}bg-[#9FD655]{% elif f.pass_rate >= 40 %}bg-orange-400{% else %}bg-red-400{% endif %}" style="width:{{ f.pass_rate }}%"></div>
+  </div>
+  <div class="flex justify-between text-xs text-zinc-600">
+    <span>✓{{ f.pass }} ✗{{ f.fail }}</span>
+    <span>{{ f.requirements_count }} req</span>
+  </div>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

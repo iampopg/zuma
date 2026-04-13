@@ -1,0 +1,96 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "zuma-overview",
+    "title": "ZUMA Cloud Security",
+    "tags": ["zuma", "security"],
+    "timezone": "utc",
+    "refresh": "30s",
+    "time": { "from": "now-24h", "to": "now" },
+    "panels": [
+      {
+        "id": 1, "type": "stat", "title": "Entities at Risk",
+        "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+        "targets": [{ "expr": "zuma_uba_entities_at_risk", "legendFormat": "" }],
+        "fieldConfig": { "defaults": { "thresholds": { "steps": [
+          { "color": "green", "value": null }, { "color": "yellow", "value": 3 }, { "color": "red", "value": 10 }
+        ]}}}
+      },
+      {
+        "id": 2, "type": "stat", "title": "Total Alerts",
+        "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+        "targets": [{ "expr": "zuma_uba_alerts_total", "legendFormat": "" }],
+        "fieldConfig": { "defaults": { "thresholds": { "steps": [
+          { "color": "green", "value": null }, { "color": "orange", "value": 20 }, { "color": "red", "value": 50 }
+        ]}}}
+      },
+      {
+        "id": 3, "type": "stat", "title": "Cloud Detections",
+        "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+        "targets": [{ "expr": "zuma_guardduty_findings_total", "legendFormat": "" }]
+      },
+      {
+        "id": 4, "type": "stat", "title": "Scans Completed",
+        "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+        "targets": [{ "expr": "zuma_scans_total", "legendFormat": "" }]
+      },
+      {
+        "id": 5, "type": "stat", "title": "AI Calls",
+        "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+        "targets": [{ "expr": "zuma_ai_calls_total", "legendFormat": "" }]
+      },
+      {
+        "id": 6, "type": "stat", "title": "Entities Learning",
+        "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+        "targets": [{ "expr": "zuma_uba_entities_learning", "legendFormat": "" }]
+      },
+      {
+        "id": 10, "type": "piechart", "title": "Alerts by Severity",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 4 },
+        "targets": [{ "expr": "zuma_uba_alerts_by_severity", "legendFormat": "{{severity}}" }],
+        "options": { "pieType": "donut" }
+      },
+      {
+        "id": 11, "type": "bargauge", "title": "Detections by Provider",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 4 },
+        "targets": [{ "expr": "zuma_guardduty_findings_by_provider", "legendFormat": "{{provider}}" }],
+        "options": { "orientation": "horizontal", "displayMode": "gradient" }
+      },
+      {
+        "id": 12, "type": "piechart", "title": "Scan Findings Pass/Fail",
+        "gridPos": { "h": 8, "w": 8, "x": 16, "y": 4 },
+        "targets": [{ "expr": "zuma_scan_findings_by_status", "legendFormat": "{{status}}" }],
+        "options": { "pieType": "donut" },
+        "fieldConfig": { "overrides": [
+          { "matcher": { "id": "byName", "options": "PASS" }, "properties": [{ "id": "color", "value": { "fixedColor": "#9FD655", "mode": "fixed" }}]},
+          { "matcher": { "id": "byName", "options": "FAIL" }, "properties": [{ "id": "color", "value": { "fixedColor": "#f87171", "mode": "fixed" }}]}
+        ]}
+      },
+      {
+        "id": 20, "type": "timeseries", "title": "Entities at Risk (over time)",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+        "targets": [{ "expr": "zuma_uba_entities_at_risk", "legendFormat": "At Risk (≥60)" }],
+        "fieldConfig": { "defaults": { "color": { "fixedColor": "#f87171", "mode": "fixed" }}}
+      },
+      {
+        "id": 21, "type": "timeseries", "title": "Total Alerts (over time)",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+        "targets": [
+          { "expr": "zuma_uba_alerts_by_severity{severity=\"critical\"}", "legendFormat": "Critical" },
+          { "expr": "zuma_uba_alerts_by_severity{severity=\"high\"}", "legendFormat": "High" },
+          { "expr": "zuma_uba_alerts_by_severity{severity=\"medium\"}", "legendFormat": "Medium" },
+          { "expr": "zuma_uba_alerts_by_severity{severity=\"low\"}", "legendFormat": "Low" }
+        ]
+      },
+      {
+        "id": 30, "type": "table", "title": "Scan Summary",
+        "gridPos": { "h": 6, "w": 24, "x": 0, "y": 20 },
+        "targets": [
+          { "expr": "zuma_scan_findings_total", "legendFormat": "Total Findings", "format": "table", "instant": true },
+          { "expr": "zuma_scan_findings_by_status{status=\"PASS\"}", "legendFormat": "Pass", "format": "table", "instant": true },
+          { "expr": "zuma_scan_findings_by_status{status=\"FAIL\"}", "legendFormat": "Fail", "format": "table", "instant": true }
+        ]
+      }
+    ]
+  }
+}

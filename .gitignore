@@ -1,0 +1,66 @@
+# ── Prowler SDK (symlinked/copied, not owned by this repo) ──────────────
+prowler/
+prowler-cli.py
+
+# ── Sensitive / Credentials ──────────────────────────────────────────────
+.env
+.env.*
+!.env.docker
+.credentials/
+*.json.key
+*-service-account*.json
+*-sa-*.json
+techmore-*.json
+firebase-*.json
+
+# ── ZUMA runtime data ─────────────────────────────────────────────────────
+zuma.db
+zuma.db-shm
+zuma.db-wal
+zuma.log
+*.log
+.zuma-*.json
+
+# ── Python ────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ── Scan output ───────────────────────────────────────────────────────────
+/tmp/zuma-scans/
+
+# ── OS ────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# ── IDE ───────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+
+# ── Docker ────────────────────────────────────────────────────────────────
+.docker/
+
+# ── Screenshots / debug artifacts ────────────────────────────────────────
+*.png
+!docs/images/*.png
+scan_rendered.html
+script_only.js

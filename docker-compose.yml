@@ -1,0 +1,162 @@
+version: "3.8"
+
+services:
+  # ── Zuma Dashboard ────────────────────────────────────────────────────
+  zuma:
+    build: .
+    container_name: zuma-dashboard
+    ports:
+      - "${ZUMA_PORT:-5000}:5000"
+    environment:
+      - ZUMA_DATABASE_URL=postgresql://zuma:zuma_password@postgres:5432/zuma_db
+      - ZUMA_SECRET_KEY=${ZUMA_SECRET_KEY:-change-me-in-production}
+      - ZUMA_DEBUG=${ZUMA_DEBUG:-false}
+      - ZUMA_PORT=5000
+      - LOCAL_AI_URL=http://local-ai:11434/v1
+      - LOCAL_AI_MODEL=${LOCAL_AI_MODEL:-llama3.2:3b}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GROQ_MODEL=${GROQ_MODEL:-llama-3.3-70b-versatile}
+      - GROQ_FALLBACK_ENABLED=${GROQ_FALLBACK_ENABLED:-false}
+      - GUARDDUTY_POLL_INTERVAL_MINUTES=${GUARDDUTY_POLL_INTERVAL_MINUTES:-5}
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    volumes:
+      - ./prowler:/app/prowler:rw
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:5000/api/health').raise_for_status()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── Postgres ──────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: zuma-postgres
+    environment:
+      POSTGRES_USER: zuma
+      POSTGRES_PASSWORD: zuma_password
+      POSTGRES_DB: zuma_db
+    volumes:
+      - zuma_pgdata:/var/lib/postgresql/data
+    ports:
+      - "${ZUMA_PG_PORT:-5433}:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zuma -d zuma_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Redis (Celery Broker) ─────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: zuma-redis
+    ports:
+      - "6380:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── Zuma Celery Worker ────────────────────────────────────────────────
+  zuma-worker:
+    build: .
+    container_name: zuma-celery
+    command: ["python", "-m", "celery", "-A", "services.tasks", "worker", "-l", "info", "-E"]
+    environment:
+      - ZUMA_DATABASE_URL=postgresql://zuma:zuma_password@postgres:5432/zuma_db
+      - C_FORCE_ROOT=true
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - ZUMA_SECRET_KEY=${ZUMA_SECRET_KEY:-change-me-in-production}
+    volumes:
+      - ./prowler:/app/prowler:rw
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Zuma Celery Beat (Scheduler) ──────────────────────────────────────
+  zuma-beat:
+    build: .
+    container_name: zuma-celery-beat
+    command: ["python", "-m", "celery", "-A", "services.tasks", "beat", "-l", "info"]
+    environment:
+      - ZUMA_DATABASE_URL=postgresql://zuma:zuma_password@postgres:5432/zuma_db
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - ZUMA_SECRET_KEY=${ZUMA_SECRET_KEY:-change-me-in-production}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Ollama (Local AI) ────────────────────────────────────────────────
+  local-ai:
+    image: ollama/ollama:latest
+    container_name: zuma-local-ai
+    ports:
+      - "${LOCAL_AI_PORT:-11434}:11434"
+    volumes:
+      - zuma_ollama:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── Ollama Model Pull (one-shot) ─────────────────────────────────────
+  local-ai-init:
+    image: ollama/ollama:latest
+    container_name: zuma-local-ai-init
+    depends_on:
+      local-ai:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://local-ai:11434
+    entrypoint: >
+      sh -c "ollama pull ${LOCAL_AI_MODEL:-llama3.2:3b} && echo 'Model ready.'"
+    restart: "no"
+
+  # ── Prometheus ───────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: zuma-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - zuma_prometheus:/prometheus
+    restart: unless-stopped
+
+  # ── Grafana ──────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: zuma-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-zuma_admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - zuma_grafana:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  zuma_pgdata:
+  zuma_ollama:
+  zuma_prometheus:
+  zuma_grafana:

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Zuma Scan Report</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:40px;max-width:900px;margin:0 auto}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;padding-bottom:16px;border-bottom:3px solid #4ade80}
+  .logo{font-size:24px;font-weight:900;color:#16a34a;letter-spacing:1px}
+  .subtitle{font-size:11px;color:#6b7280;margin-top:2px}
+  h1{font-size:20px;margin-bottom:4px}
+  h2{font-size:14px;margin:24px 0 10px;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:6px}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin:16px 0}
+  .stat{border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center}
+  .stat-num{font-size:28px;font-weight:900}
+  .stat-label{font-size:10px;color:#9ca3af;text-transform:uppercase;margin-top:2px}
+  .green{color:#16a34a}.red{color:#dc2626}.orange{color:#ea580c}.gray{color:#374151}
+  .sev-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin:12px 0}
+  .sev-card{border:1px solid #e5e7eb;border-radius:6px;padding:12px}
+  .sev-card .num{font-size:22px;font-weight:800}
+  .sev-card .label{font-size:10px;color:#6b7280;text-transform:capitalize}
+  .svc-row{display:flex;align-items:center;gap:8px;padding:4px 0}
+  .svc-name{font-size:11px;width:140px;font-family:monospace;color:#374151}
+  .svc-bar-bg{flex:1;height:6px;background:#f3f4f6;border-radius:3px}
+  .svc-bar{height:100%;background:#f87171;border-radius:3px}
+  .svc-count{font-size:11px;color:#9ca3af;width:30px;text-align:right}
+  table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+  th{text-align:left;padding:8px;background:#f9fafb;border-bottom:2px solid #e5e7eb;font-size:10px;color:#6b7280;text-transform:uppercase}
+  td{padding:8px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;text-transform:uppercase}
+  .b-critical{background:#fce7f3;color:#be185d}.b-high{background:#fee2e2;color:#dc2626}
+  .b-medium{background:#ffedd5;color:#ea580c}.b-low{background:#fef9c3;color:#ca8a04}
+  .footer{margin-top:40px;padding-top:12px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;font-size:9px;color:#9ca3af}
+  @media print{body{padding:20px}table{page-break-inside:auto}tr{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">
+      {% if has_custom_logo %}
+      <img src="/static/uploads/custom_logo.png" alt="Logo" style="max-height: 40px; margin-right: 10px; vertical-align: middle;">
+      {% endif %}
+      Zuma Security
+    </div>
+    <div class="subtitle">Cloud Security Scan Report — Confidential</div>
+  </div>
+  <div style="text-align:right;font-size:11px;color:#9ca3af">
+    <div>{{ scan.provider|upper }} Scan</div>
+    <div>{{ scan.started[:10] }}</div>
+    <div>ID: {{ scan_id }}</div>
+  </div>
+</div>
+
+<h1>{{ scan.provider|upper }} Security Assessment</h1>
+<p style="font-size:12px;color:#6b7280">Framework: {{ scan.compliance }} · {{ scan.started[:19] }}</p>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num green">{{ passes|length }}</div><div class="stat-label">Passed</div></div>
+  <div class="stat"><div class="stat-num red">{{ fails|length }}</div><div class="stat-label">Failed</div></div>
+  <div class="stat"><div class="stat-num gray">{{ total }}</div><div class="stat-label">Total</div></div>
+  {% set score = ((passes|length / total * 100) if total > 0 else 0)|round|int %}
+  <div class="stat"><div class="stat-num {% if score >= 80 %}green{% elif score >= 50 %}orange{% else %}red{% endif %}">{{ score }}%</div><div class="stat-label">Pass Rate</div></div>
+</div>
+
+<h2>Failures by Severity</h2>
+<div class="sev-grid">
+  {% for sev, cls in [('critical','red'),('high','red'),('medium','orange'),('low','orange')] %}
+  <div class="sev-card"><div class="num" style="color:{% if sev=='critical' %}#be185d{% elif sev=='high' %}#dc2626{% elif sev=='medium' %}#ea580c{% else %}#ca8a04{% endif %}">{{ sev_counts.get(sev, 0) }}</div><div class="label">{{ sev }}</div></div>
+  {% endfor %}
+</div>
+
+<h2>Failures by Service</h2>
+{% for svc, count in svc_sorted %}
+<div class="svc-row">
+  <span class="svc-name">{{ svc }}</span>
+  <div class="svc-bar-bg"><div class="svc-bar" style="width:{{ (count / fails|length * 100)|round|int if fails|length > 0 else 0 }}%"></div></div>
+  <span class="svc-count">{{ count }}</span>
+</div>
+{% endfor %}
+
+<h2>Failed Checks ({{ fails|length }})</h2>
+<table>
+<thead><tr><th>Severity</th><th>Check</th><th>Description</th><th>Service</th><th>Region</th></tr></thead>
+<tbody>
+{% for r in fails[:200] %}
+<tr>
+  <td><span class="badge b-{{ (r.SEVERITY or 'low')|lower }}">{{ (r.SEVERITY or 'low')|lower }}</span></td>
+  <td style="font-family:monospace;font-size:10px">{{ r.CHECK_ID or '' }}</td>
+  <td style="font-size:10px;max-width:300px">{{ (r.STATUS_EXTENDED or '')[:120] }}</td>
+  <td>{{ r.SERVICE_NAME or '' }}</td>
+  <td>{{ r.REGION or '' }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+<div class="footer">
+  <span><strong style="color:#16a34a">Zuma</strong> Cloud Security Platform — For official use only</span>
+  <span>Nigerian Government Cloud Security · Scan {{ scan_id }}</span>
+</div>
+
+<script>window.onload=function(){window.print()}</script>
+</body>
+</html>

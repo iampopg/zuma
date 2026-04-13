@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Zuma{% endblock %}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{colors:{zuma:'#9FD655','zuma-dark':'#7ab53e'}}}}</script>
+<style>body{font-family:system-ui,-apple-system,sans-serif}.sidebar{width:240px;min-height:100vh}</style>
+</head>
+<body class="dark bg-zinc-950 text-white">
+<div class="flex min-h-screen">
+<!-- Sidebar -->
+<aside class="sidebar fixed top-0 left-0 h-screen bg-zinc-900 border-r border-zinc-800 flex flex-col z-50">
+  <div class="p-5 border-b border-zinc-800">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-zuma/10 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#9FD655" stroke-width="1.5" class="w-5 h-5"><path d="M12 2L4 6v8c0 5.5 4.3 10.7 10 12 5.7-1.3 10-6.5 10-12V6L12 2z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <span class="text-lg font-bold text-zuma">Zuma</span>
+    </div>
+  </div>
+  <nav class="flex-1 p-3 space-y-1">
+    <a href="/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'dashboard' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Overview
+    </a>
+    <a href="/threats" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'threats' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Threat Feed
+    </a>
+    <a href="/uba" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'uba' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      UBA Console
+    </a>
+    <a href="/guardduty" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'guardduty' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg>
+      Cloud Detections
+    </a>
+    <a href="/scan" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'scan' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      Run Scan
+      <span id="scan-running-dot" class="hidden ml-auto w-2 h-2 rounded-full bg-[#9FD655] animate-pulse"></span>
+    </a>
+    <a href="/compliance" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'compliance' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Compliance
+    </a>
+    <a href="/ai" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'ai' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a4 4 0 014 4v1a1 1 0 001 1h1a4 4 0 010 8h-1a1 1 0 00-1 1v1a4 4 0 01-8 0v-1a1 1 0 00-1-1H6a4 4 0 010-8h1a1 1 0 001-1V6a4 4 0 014-4z"/><circle cx="12" cy="12" r="2"/></svg>
+      AI Assistant
+    </a>
+    <a href="/report" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'report' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Report
+    </a>
+    <a href="/resources" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'resources' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      Resources
+    </a>
+    <a href="/services" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'services' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+      Services
+    </a>
+    <div class="border-t border-zinc-800 my-3"></div>
+    <a href="/providers" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'aws' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Cloud Providers
+    </a>
+    <a href="/profile" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm {% if active == 'profile' %}bg-zuma/10 text-zuma{% else %}text-zinc-400 hover:text-white hover:bg-zinc-800{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </a>
+  </nav>
+  <div class="p-4 border-t border-zinc-800">
+    <a href="/help" class="flex items-center gap-2 text-xs text-zinc-500 hover:text-zuma mb-3">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Help & Documentation
+    </a>
+    <p class="text-xs text-zuma font-semibold">Zuma</p>
+    <p class="text-xs text-zinc-600">Cloud Security Platform</p>
+    <a href="/logout" class="text-xs text-zinc-500 hover:text-red-400 mt-2 block">Sign out</a>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="ml-[240px] flex-1 p-6 sm:p-8">
+  {% block content %}{% endblock %}
+</main>
+</div>
+{% block scripts %}{% endblock %}
+
+<!-- Floating AI Widget -->
+<div id="ai-fab" onclick="toggleAIWidget()" class="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-zuma shadow-lg shadow-zuma/20 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform z-[60]" title="AI Assistant">
+  <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a4 4 0 014 4v1a1 1 0 001 1h1a4 4 0 010 8h-1a1 1 0 00-1 1v1a4 4 0 01-8 0v-1a1 1 0 00-1-1H6a4 4 0 010-8h1a1 1 0 001-1V6a4 4 0 014-4z"/><circle cx="12" cy="12" r="2"/></svg>
+</div>
+
+<div id="ai-widget" class="hidden fixed bottom-20 right-6 w-[380px] max-h-[520px] rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/40 flex flex-col z-[60] overflow-hidden" style="resize:both">
+  <!-- Header (draggable) -->
+  <div id="ai-widget-header" class="flex items-center gap-2 px-4 py-3 border-b border-zinc-800 cursor-move select-none shrink-0">
+    <span class="w-6 h-6 rounded bg-zuma/20 flex items-center justify-center text-xs font-bold text-zuma">AI</span>
+    <span class="text-sm font-semibold text-white flex-1">Zuma AI</span>
+    <a href="/ai" class="text-xs text-zinc-500 hover:text-zuma" title="Full AI page">⚙</a>
+    <button onclick="clearAIChat()" class="text-xs text-zinc-500 hover:text-red-400 ml-1" title="Clear chat">🗑</button>
+    <button onclick="toggleAIWidget()" class="text-zinc-500 hover:text-white ml-1 text-lg leading-none">&times;</button>
+  </div>
+  <!-- Messages -->
+  <div id="ai-w-msgs" class="flex-1 overflow-y-auto p-3 space-y-3 text-xs"></div>
+  <!-- Quick actions -->
+  <div class="px-3 py-1.5 border-t border-zinc-800/50 flex gap-1 overflow-x-auto shrink-0">
+    <button onclick="wAsk('What are my top risks?')" class="shrink-0 rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-500 hover:text-white">Top risks</button>
+    <button onclick="wAsk('Security summary')" class="shrink-0 rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-500 hover:text-white">Summary</button>
+    <button onclick="wAsk('What should I fix first?')" class="shrink-0 rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-500 hover:text-white">Fix priority</button>
+  </div>
+  <!-- Input -->
+  <div class="border-t border-zinc-800 p-2 flex gap-2 shrink-0">
+    <input id="ai-w-input" type="text" placeholder="Ask anything..." class="flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs text-white focus:border-zuma focus:outline-none" onkeydown="if(event.key==='Enter')wSend()">
+    <button onclick="wSend()" id="ai-w-btn" class="rounded-lg bg-zuma px-3 py-2 text-xs font-semibold text-black">→</button>
+  </div>
+</div>
+
+<script>
+// ── Floating AI Widget ──
+let _wHistory = JSON.parse(localStorage.getItem('zuma_ai_history') || '[]');
+let _wOpen = false;
+
+function toggleAIWidget(){
+  _wOpen = !_wOpen;
+  document.getElementById('ai-widget').classList.toggle('hidden', !_wOpen);
+  if(_wOpen) _wRender();
+}
+
+function _wRender(){
+  const box = document.getElementById('ai-w-msgs');
+  if(!_wHistory.length){
+    box.innerHTML = '<div class="text-zinc-500 text-center py-4">Ask me anything about your security.</div>';
+    return;
+  }
+  box.innerHTML = _wHistory.map(h => {
+    const md = h.content.replace(/\*\*(.*?)\*\*/g,'<strong class="text-white">$1</strong>').replace(/\n/g,'<br>');
+    return h.role === 'user'
+      ? '<div class="flex justify-end"><div class="rounded-lg bg-zuma/20 px-3 py-2 text-white max-w-[85%]">'+md+'</div></div>'
+      : '<div class="flex gap-2"><span class="w-5 h-5 rounded bg-zuma/20 flex items-center justify-center shrink-0 text-[10px] font-bold text-zuma">AI</span><div class="rounded-lg bg-zinc-800/60 px-3 py-2 text-zinc-300 max-w-[85%] leading-relaxed">'+md+'</div></div>';
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function _wSave(){
+  localStorage.setItem('zuma_ai_history', JSON.stringify(_wHistory.slice(-30)));
+}
+
+function clearAIChat(){
+  _wHistory = [];
+  _wSave();
+  _wRender();
+}
+
+function wSend(){
+  const inp = document.getElementById('ai-w-input');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value = '';
+  _wHistory.push({role:'user', content:msg});
+  _wSave();
+  _wRender();
+
+  // Show thinking
+  const box = document.getElementById('ai-w-msgs');
+  box.insertAdjacentHTML('beforeend','<div id="w-thinking" class="flex gap-2"><span class="w-5 h-5 rounded bg-zuma/20 flex items-center justify-center shrink-0 text-[10px] font-bold text-zuma">AI</span><div class="rounded-lg bg-zinc-800/60 px-3 py-2 text-zinc-500 animate-pulse">Thinking...</div></div>');
+  box.scrollTop = box.scrollHeight;
+  document.getElementById('ai-w-btn').disabled = true;
+
+  fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:msg, history:_wHistory})})
+  .then(r=>r.json()).then(d=>{
+    const el = document.getElementById('w-thinking'); if(el) el.remove();
+    const resp = d.error ? '⚠️ '+d.error : d.response;
+    _wHistory.push({role:'assistant', content:resp});
+    _wSave();
+    _wRender();
+
+    // Handle AI actions (navigate, open pages)
+    if(d.action){
+      if(d.action === 'navigate' && d.url) window.location.href = d.url;
+    }
+    document.getElementById('ai-w-btn').disabled = false;
+  }).catch(()=>{
+    const el = document.getElementById('w-thinking'); if(el) el.remove();
+    _wHistory.push({role:'assistant', content:'⚠️ Connection failed'});
+    _wSave(); _wRender();
+    document.getElementById('ai-w-btn').disabled = false;
+  });
+}
+
+function wAsk(msg){ document.getElementById('ai-w-input').value=msg; wSend(); }
+
+// ── Draggable ──
+(function(){
+  const widget = document.getElementById('ai-widget');
+  const header = document.getElementById('ai-widget-header');
+  let isDragging = false, startX, startY, origX, origY;
+  header.addEventListener('mousedown', function(e){
+    if(e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
+    isDragging = true;
+    startX = e.clientX; startY = e.clientY;
+    const rect = widget.getBoundingClientRect();
+    origX = rect.left; origY = rect.top;
+    widget.style.transition = 'none';
+  });
+  document.addEventListener('mousemove', function(e){
+    if(!isDragging) return;
+    widget.style.left = (origX + e.clientX - startX) + 'px';
+    widget.style.top = (origY + e.clientY - startY) + 'px';
+    widget.style.right = 'auto';
+    widget.style.bottom = 'auto';
+  });
+  document.addEventListener('mouseup', function(){ isDragging = false; });
+})();
+</script>
+<script>
+// Show pulsing dot in sidebar if a scan is running
+(function(){
+  const sid = localStorage.getItem('zuma_scan_id');
+  if(!sid) return;
+  const dot = document.getElementById('scan-running-dot');
+  if(dot) dot.classList.remove('hidden');
+  // Poll lightly to clear dot when done
+  const t = setInterval(function(){
+    fetch('/api/scan/status/'+sid).then(r=>r.json()).then(d=>{
+      if(d.status !== 'running'){
+        clearInterval(t);
+        if(d.status !== 'not_found') return; // keep dot until page reload
+        localStorage.removeItem('zuma_scan_id');
+        if(dot) dot.classList.add('hidden');
+      }
+    });
+  }, 3000);
+})();
+</script>
+</body>
+</html>

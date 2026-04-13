@@ -1,0 +1,246 @@
+{% extends "base.html" %}{% set active = "scan" %}
+{% block title %}Zuma — Scan Report{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+
+  <div class="flex items-center gap-3 mb-6">
+    <a href="/scan" class="text-xs text-zinc-500 hover:text-white">← Scans</a>
+    <span class="text-zinc-700">/</span>
+    <span class="text-xs text-zinc-400">{{ scan_id }}</span>
+    <a href="/scan/{{ scan_id }}/pdf" target="_blank" class="ml-auto rounded-lg bg-[#9FD655] px-4 py-2 text-xs font-semibold text-black hover:bg-[#8bc847]">⬇ Download PDF</a>
+  </div>
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 mb-6">
+    <div class="flex items-center gap-3 mb-1">
+      <span class="w-3 h-3 rounded-full {% if scan.status == 'completed' %}bg-[#9FD655]{% else %}bg-red-400{% endif %}"></span>
+      <h1 class="text-lg font-bold text-white">{{ scan.provider|upper }} Security Assessment</h1>
+      {% if scan.get('scheduled') %}<span class="px-2 py-0.5 rounded-full text-xs bg-purple-500/15 text-purple-400 border border-purple-500/30">Scheduled</span>{% endif %}
+    </div>
+    <p class="text-xs text-zinc-500">Framework: {{ scan.compliance }} · {{ scan.started[:19] }} · Scan ID: {{ scan_id }}</p>
+  </div>
+
+  <!-- ═══ ANALYTICS ═══ -->
+  <!-- Row 1: Key metrics -->
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+    <div class="rounded-xl border border-[#9FD655]/20 bg-[#9FD655]/5 p-4 text-center">
+      <p class="text-3xl font-bold text-[#9FD655]">{{ passes|length }}</p>
+      <p class="text-xs text-zinc-500">Passed</p>
+    </div>
+    <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-center">
+      <p class="text-3xl font-bold text-red-400">{{ fails|length }}</p>
+      <p class="text-xs text-zinc-500">Failed</p>
+    </div>
+    <div class="rounded-xl border border-zinc-700 p-4 text-center">
+      <p class="text-3xl font-bold text-white">{{ total }}</p>
+      <p class="text-xs text-zinc-500">Total Checks</p>
+    </div>
+    <div class="rounded-xl border border-zinc-700 p-4 text-center">
+      {% set score = ((passes|length / total * 100) if total > 0 else 0)|round|int %}
+      <p class="text-3xl font-bold {% if score >= 70 %}text-[#9FD655]{% elif score >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ score }}%</p>
+      <p class="text-xs text-zinc-500">Pass Rate</p>
+    </div>
+    <div class="rounded-xl border border-zinc-700 p-4 text-center">
+      <p class="text-3xl font-bold text-purple-400">{{ unique_services }}</p>
+      <p class="text-xs text-zinc-500">Services</p>
+    </div>
+  </div>
+
+  <!-- Row 2: Donut + Severity + Services -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+    <!-- Donut -->
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500 mb-3">Pass / Fail</p>
+      <div class="flex items-center justify-center">
+        <div class="relative w-32 h-32">
+          <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+            {% set pass_pct = (passes|length / total * 100) if total > 0 else 0 %}
+            <circle cx="18" cy="18" r="15.9" fill="none" stroke="#27272a" stroke-width="3"/>
+            <circle cx="18" cy="18" r="15.9" fill="none" stroke="#9FD655" stroke-width="3"
+              stroke-dasharray="{{ pass_pct }} {{ 100 - pass_pct }}" stroke-linecap="round"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-xl font-bold {% if pass_pct >= 70 %}text-[#9FD655]{% elif pass_pct >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ "%.0f"|format(pass_pct) }}%</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-center gap-4 mt-3 text-xs">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#9FD655]"></span> {{ passes|length }}</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-400"></span> {{ fails|length }}</span>
+      </div>
+    </div>
+
+    <!-- Severity -->
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500 mb-3">Failures by Severity</p>
+      {% set ftotal = fails|length or 1 %}
+      {% for sev, color in [("critical","pink"),("high","red"),("medium","orange"),("low","yellow")] %}
+      <div class="mb-2">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-{{ color }}-400 capitalize font-medium">{{ sev }}</span>
+          <span class="text-zinc-500">{{ sev_counts.get(sev, 0) }} ({{ "%.0f"|format(sev_counts.get(sev,0)/ftotal*100) }}%)</span>
+        </div>
+        <div class="h-2 rounded-full bg-zinc-800">
+          <div class="h-full rounded-full bg-{{ color }}-400" style="width:{{ (sev_counts.get(sev,0)/ftotal*100)|round|int }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Services -->
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500 mb-3">Top Failing Services</p>
+      {% for svc, count in svc_sorted[:8] %}
+      <div class="flex items-center gap-2 py-1">
+        <span class="text-xs text-zinc-300 w-24 truncate font-mono">{{ svc }}</span>
+        <div class="flex-1 h-1.5 rounded-full bg-zinc-800">
+          <div class="h-full rounded-full bg-red-400/70" style="width:{{ (count/ftotal*100)|round|int }}%"></div>
+        </div>
+        <span class="text-xs text-zinc-500 w-6 text-right">{{ count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Row 3: Region heatmap -->
+  {% if region_counts %}
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 mb-6">
+    <p class="text-xs text-zinc-500 mb-3">Failures by Region</p>
+    <div class="flex flex-wrap gap-2">
+      {% for region, count in region_sorted %}
+      {% set intensity = (count / region_max * 100)|round|int if region_max > 0 else 0 %}
+      <div class="rounded-lg border border-zinc-700 px-3 py-2 text-center" style="background:rgba(248,113,113,{{ intensity/200 }})">
+        <p class="text-xs font-mono text-zinc-300">{{ region }}</p>
+        <p class="text-sm font-bold text-red-400">{{ count }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ═══ FINDINGS TABLE ═══ -->
+  <div class="rounded-xl border border-zinc-800 overflow-hidden mb-6">
+    <div class="flex items-center justify-between px-4 py-3 bg-zinc-900/80 border-b border-zinc-800">
+      <span class="text-sm font-semibold text-zinc-300">All Findings ({{ total }})</span>
+      <div class="flex gap-2">
+        <select id="f-status" onchange="filterTable()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+          <option value="">All statuses</option>
+          <option value="FAIL" selected>Failed only</option>
+          <option value="PASS">Passed only</option>
+        </select>
+        <select id="f-sev" onchange="filterTable()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+          <option value="">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select id="f-svc" onchange="filterTable()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+          <option value="">All services</option>
+          {% for svc, _ in svc_sorted %}<option value="{{ svc }}">{{ svc }}</option>{% endfor %}
+        </select>
+        <input id="f-search" oninput="filterTable()" placeholder="Search..." class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white w-32 focus:border-[#9FD655] focus:outline-none">
+      </div>
+    </div>
+    <div id="findings-body" class="divide-y divide-zinc-800/50 max-h-[700px] overflow-y-auto"></div>
+    <div class="px-4 py-2 bg-zinc-900/80 border-t border-zinc-800 text-xs text-zinc-500">
+      <span id="showing-count"></span>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ALL_ROWS = {{ all_rows_json|safe }};
+
+const SEV_CLS = {
+  critical: 'bg-pink-500/15 text-pink-400 border-pink-500/30',
+  high: 'bg-red-500/15 text-red-400 border-red-500/30',
+  medium: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+  low: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+};
+
+function filterTable(){
+  const status = document.getElementById('f-status').value;
+  const sev = document.getElementById('f-sev').value;
+  const svc = document.getElementById('f-svc').value;
+  const search = document.getElementById('f-search').value.toLowerCase();
+
+  const filtered = ALL_ROWS.filter(r => {
+    if(status && r.STATUS !== status) return false;
+    if(sev && (r.SEVERITY||'').toLowerCase() !== sev) return false;
+    if(svc && r.SERVICE_NAME !== svc) return false;
+    if(search && !JSON.stringify(r).toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const body = document.getElementById('findings-body');
+  document.getElementById('showing-count').textContent = `Showing ${Math.min(filtered.length, 300)} of ${filtered.length} findings`;
+
+  if(filtered.length === 0){
+    body.innerHTML = '<p class="text-center text-xs text-zinc-500 py-8">No findings match filters</p>';
+    return;
+  }
+
+  body.innerHTML = filtered.slice(0, 300).map(r => {
+    const s = (r.SEVERITY||'low').toLowerCase();
+    const cls = SEV_CLS[s] || SEV_CLS.low;
+    const statusColor = r.STATUS === 'PASS' ? 'bg-[#9FD655]/15 text-[#9FD655] border-[#9FD655]/30' : r.STATUS === 'FAIL' ? 'bg-red-500/15 text-red-400 border-red-500/30' : 'bg-zinc-700/30 text-zinc-400 border-zinc-600';
+    const risk = r.RISK || '';
+    const rec = r.REMEDIATION_RECOMMENDATION_TEXT || '';
+    const compliance = (r.COMPLIANCE || '').replace(/•/g, '\n•').trim();
+
+    return `<div class="px-5 py-4 hover:bg-zinc-800/20 border-b border-zinc-800/50">
+      <!-- Row 1: Status + Severity + Check -->
+      <div class="flex items-start gap-3 mb-2">
+        <span class="px-2 py-0.5 rounded-full text-xs font-bold border ${statusColor} shrink-0">${r.STATUS}</span>
+        <span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${cls} shrink-0">${s}</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-white">${r.CHECK_TITLE||r.CHECK_ID||''}</p>
+          <p class="text-xs text-zinc-500 font-mono mt-0.5">${r.CHECK_ID||''}</p>
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="text-xs text-zinc-400 font-medium">${r.SERVICE_NAME||''}</p>
+          <p class="text-xs text-zinc-600">${r.REGION||''}</p>
+        </div>
+      </div>
+
+      <!-- Row 2: Resource + Status Extended -->
+      <div class="ml-[108px] mb-2">
+        <p class="text-xs text-zinc-600 font-mono truncate mb-1">${r.RESOURCE_UID||''}</p>
+        <p class="text-sm text-zinc-300">${r.STATUS_EXTENDED||''}</p>
+      </div>
+
+      <!-- Row 3: Risk (red) -->
+      ${risk ? `<div class="ml-[108px] mb-2 rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3">
+        <p class="text-xs font-semibold text-red-400 mb-1">⚠ Risk</p>
+        <p class="text-xs text-zinc-300 leading-relaxed">${risk}</p>
+      </div>` : ''}
+
+      <!-- Row 4: Recommendation (yellow) -->
+      ${rec ? `<div class="ml-[108px] mb-2 rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-3">
+        <p class="text-xs font-semibold text-yellow-400 mb-1">💡 Recommendation</p>
+        <p class="text-xs text-zinc-300 leading-relaxed">${rec}</p>
+      </div>` : ''}
+
+      <!-- Row 5: Compliance (blue) -->
+      ${compliance ? `<div class="ml-[108px] rounded-lg border border-blue-500/20 bg-blue-500/5 px-4 py-3">
+        <p class="text-xs font-semibold text-blue-400 mb-1">📋 Compliance Frameworks</p>
+        <div class="flex flex-wrap gap-1.5">${compliance.split('\n').filter(c=>c.trim()).map(c => {
+          const t = c.replace('•','').trim();
+          const parts = t.split(':');
+          const fw = parts[0] || '';
+          const refs = parts.slice(1).join(':').trim();
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border border-blue-500/20 bg-blue-500/10"><span class="font-semibold text-blue-300">${fw}</span>${refs ? '<span class="text-zinc-500">'+refs+'</span>' : ''}</span>`;
+        }).join('')}</div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// Initial render
+filterTable();
+</script>
+{% endblock %}

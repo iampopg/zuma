@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% set active = "scan" %}
+{% block title %}Zuma — Scan {{ scan_id }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <div class="flex items-center gap-3 mb-6">
+    <a href="/scan" class="text-xs text-zinc-500 hover:text-white">← Scans</a>
+    <span class="text-zinc-700">/</span>
+    <span class="text-xs text-zinc-400">{{ scan_id }}</span>
+  </div>
+
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 mb-4">
+    <div class="flex items-center gap-3 mb-3">
+      <span class="w-2.5 h-2.5 rounded-full {% if scan.status == 'completed' %}bg-[#9FD655]{% else %}bg-red-400{% endif %}"></span>
+      <h1 class="text-lg font-bold text-white">{{ scan.provider|upper }} Scan</h1>
+      <span class="text-xs text-zinc-500">{{ scan.compliance }}</span>
+    </div>
+    <div class="flex gap-4 text-xs text-zinc-500">
+      <span>Started: {{ scan.started[:19] }}</span>
+      <span>Status: {{ scan.status }}</span>
+      <span class="text-[#9FD655]">PASS: {{ scan.stats.pass }}</span>
+      <span class="text-red-400">FAIL: {{ scan.stats.fail }}</span>
+    </div>
+  </div>
+
+  <div class="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 mb-4">
+    <p class="text-sm text-yellow-400">This scan was run before report generation was enabled. Run a new scan to get the full report with severity breakdown, findings table, and PDF download.</p>
+  </div>
+
+  {% if scan.lines %}
+  <div class="rounded-xl border border-zinc-800 bg-[#0a0a0a] p-4 font-mono text-xs leading-5 max-h-[500px] overflow-y-auto">
+    {% for line in scan.lines[-200:] %}
+    <div class="{% if 'FAIL' in line %}text-red-400{% elif 'PASS' in line %}text-[#9FD655]{% elif 'Check ID' in line %}text-purple-300 font-semibold{% else %}text-zinc-500{% endif %}">{{ line }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

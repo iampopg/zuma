@@ -1,0 +1,123 @@
+{% extends "base.html" %}{% set active = "profile" %}
+{% block title %}Zuma — Profile{% endblock %}
+{% block content %}
+<div class="max-w-2xl">
+<h1 class="text-xl font-bold mb-6">Profile</h1>
+
+<!-- User info -->
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 mb-6">
+  <div class="flex items-center gap-4 mb-4">
+    <div class="w-12 h-12 rounded-full bg-zuma/20 flex items-center justify-center text-lg font-bold text-zuma">{{ user.name[0]|upper if user.name else "?" }}</div>
+    <div>
+      <p class="text-base font-semibold text-white">{{ user.name }}</p>
+      <p class="text-sm text-zinc-500">{{ user.email }}</p>
+    </div>
+    <span class="ml-auto px-3 py-1 rounded-full text-xs font-semibold {% if user.role == 'admin' %}bg-purple-500/15 text-purple-400 border border-purple-500/30{% else %}bg-zinc-700 text-zinc-300{% endif %}">{{ user.role }}</span>
+  </div>
+</div>
+
+<!-- Change password -->
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 mb-6">
+  <h2 class="text-sm font-semibold mb-4">Change Password</h2>
+  <div id="pw-msg" class="hidden mb-4 rounded-lg border px-3 py-2 text-sm"></div>
+  <form onsubmit="changePw(event)" class="space-y-4">
+    <div>
+      <label class="text-xs text-zinc-400">Current Password</label>
+      <input id="cur-pw" type="password" required class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white focus:border-zuma focus:outline-none">
+    </div>
+    <div>
+      <label class="text-xs text-zinc-400">New Password</label>
+      <input id="new-pw" type="password" required minlength="8" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white focus:border-zuma focus:outline-none">
+    </div>
+    <div>
+      <label class="text-xs text-zinc-400">Confirm New Password</label>
+      <input id="confirm-pw" type="password" required minlength="8" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white focus:border-zuma focus:outline-none">
+    </div>
+    <button type="submit" class="rounded-lg bg-zuma px-4 py-2.5 text-sm font-semibold text-black hover:bg-zuma-dark">Update Password</button>
+  </form>
+</div>
+
+<!-- Data Management (admin only) -->
+{% if user.role == 'admin' %}
+<div class="rounded-xl border border-red-500/20 bg-zinc-900/60 p-6">
+  <h2 class="text-sm font-semibold mb-2">Data Management</h2>
+  <p class="text-xs text-zinc-500 mb-4">Admin actions to reset or clear data. These cannot be undone.</p>
+  <div id="data-msg" class="hidden mb-4 rounded-lg border px-3 py-2 text-sm"></div>
+  <div class="space-y-3">
+    <div class="flex items-center justify-between p-3 rounded-lg border border-zinc-800">
+      <div><p class="text-sm text-white">Re-poll Cloud Detections</p><p class="text-xs text-zinc-500">Fetch latest GuardDuty/SCC/Defender findings (looks back 7 days if empty)</p></div>
+      <button onclick="dataAction('/api/guardduty/poll','POST')" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">Poll Now</button>
+    </div>
+    <div class="flex items-center justify-between p-3 rounded-lg border border-zinc-800">
+      <div><p class="text-sm text-white">Reset UBA Data</p><p class="text-xs text-zinc-500">Clear all entities, alerts, history and re-learn from existing scans</p></div>
+      <button onclick="if(confirm('Reset all UBA data?'))dataAction('/api/data/reset-uba','POST')" class="rounded-lg border border-orange-500/30 px-3 py-1.5 text-xs text-orange-400 hover:bg-orange-500/10">Reset UBA</button>
+    </div>
+    <div class="flex items-center justify-between p-3 rounded-lg border border-zinc-800">
+      <div><p class="text-sm text-white">Clear Cloud Detections</p><p class="text-xs text-zinc-500">Delete all stored GuardDuty/SCC/Defender findings</p></div>
+      <button onclick="if(confirm('Delete all detection findings?'))dataAction('/api/data/reset-detections','POST')" class="rounded-lg border border-orange-500/30 px-3 py-1.5 text-xs text-orange-400 hover:bg-orange-500/10">Clear</button>
+    </div>
+    <div class="flex items-center justify-between p-3 rounded-lg border border-zinc-800">
+      <div><p class="text-sm text-white">Clear All Scan Data</p><p class="text-xs text-zinc-500">Delete all scans, findings, and reports</p></div>
+      <button onclick="if(confirm('Delete ALL scan data? This cannot be undone.'))dataAction('/api/data/reset-scans','POST')" class="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10">Clear Scans</button>
+    </div>
+    <div class="flex items-center justify-between p-3 rounded-lg border border-zinc-800 border-red-500/30">
+      <div><p class="text-sm text-red-400">Reset Everything</p><p class="text-xs text-zinc-500">Delete all data except users and AI config. Nuclear option.</p></div>
+      <button onclick="if(confirm('DELETE ALL DATA? This cannot be undone!'))dataAction('/api/data/reset-all','POST')" class="rounded-lg bg-red-500/20 border border-red-500/30 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/30">Reset All</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function changePw(e){
+  e.preventDefault();
+  const cur = document.getElementById('cur-pw').value;
+  const np = document.getElementById('new-pw').value;
+  const cp = document.getElementById('confirm-pw').value;
+  const msg = document.getElementById('pw-msg');
+  if(np !== cp){
+    msg.classList.remove('hidden');
+    msg.className = 'mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400';
+    msg.textContent = 'Passwords do not match';
+    return;
+  }
+  fetch('/api/auth/change-password', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({current_password: cur, new_password: np})})
+  .then(r=>r.json()).then(d=>{
+    msg.classList.remove('hidden');
+    if(d.ok){
+      msg.className = 'mb-4 rounded-lg border border-[#9FD655]/30 bg-[#9FD655]/10 px-3 py-2 text-sm text-[#9FD655]';
+      msg.textContent = 'Password updated successfully';
+      document.getElementById('cur-pw').value = '';
+      document.getElementById('new-pw').value = '';
+      document.getElementById('confirm-pw').value = '';
+    } else {
+      msg.className = 'mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400';
+      msg.textContent = d.error;
+    }
+  });
+}
+
+function dataAction(url, method){
+  const msg = document.getElementById('data-msg');
+  msg.classList.remove('hidden');
+  msg.className = 'mb-4 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-400';
+  msg.textContent = 'Working...';
+  fetch(url, {method: method}).then(r=>r.json()).then(d=>{
+    if(d.ok || d.new_findings !== undefined){
+      msg.className = 'mb-4 rounded-lg border border-[#9FD655]/30 bg-[#9FD655]/10 px-3 py-2 text-sm text-[#9FD655]';
+      msg.textContent = 'Done. ' + JSON.stringify(d);
+    } else {
+      msg.className = 'mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400';
+      msg.textContent = d.error || 'Failed';
+    }
+  }).catch(e=>{
+    msg.className = 'mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400';
+    msg.textContent = 'Error: ' + e;
+  });
+}
+</script>
+{% endblock %}

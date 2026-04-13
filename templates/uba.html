@@ -1,0 +1,213 @@
+{% extends "base.html" %}{% set active = "uba" %}
+{% block title %}Zuma — UBA Console{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-xl font-bold">UBA Console</h1>
+    <p class="text-xs text-zinc-500 mt-1">User Behaviour Analytics — {{ entities|length }} entities tracked</p>
+  </div>
+  <div class="flex gap-2">
+    <select id="uba-provider-filter" onchange="filterUBA()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1.5 text-xs text-white">
+      <option value="">All providers</option>
+      <option value="aws">AWS</option>
+      <option value="gcp">GCP</option>
+      <option value="azure">Azure</option>
+    </select>
+    <button onclick="resetUBA()" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Re-learn from scans</button>
+    <button onclick="forceDetection()" class="rounded-lg bg-yellow-500/10 border border-yellow-500/30 px-3 py-1.5 text-xs text-yellow-400 hover:bg-yellow-500/20">Start Detection Now</button>
+    <button onclick="decayScores()" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:text-white">Decay scores</button>
+  </div>
+</div>
+
+<div id="uba-msg" class="hidden mb-4 rounded-lg border px-4 py-3 text-sm"></div>
+
+<!-- Learning phase banner -->
+{% set learning = entities|selectattr("baseline_phase", "equalto", "learning")|list %}
+{% set detecting = entities|selectattr("baseline_phase", "equalto", "detecting")|list %}
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <p class="text-2xl font-bold text-white">{{ entities|length }}</p>
+    <p class="text-xs text-zinc-500">Total Entities</p>
+  </div>
+  <div class="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-4">
+    <p class="text-2xl font-bold text-yellow-400">{{ learning|length }}</p>
+    <p class="text-xs text-zinc-500">Learning Phase</p>
+  </div>
+  <div class="rounded-xl border border-[#9FD655]/30 bg-[#9FD655]/5 p-4">
+    <p class="text-2xl font-bold text-[#9FD655]">{{ detecting|length }}</p>
+    <p class="text-xs text-zinc-500">Detecting Anomalies</p>
+  </div>
+  <div class="rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+    <p class="text-2xl font-bold text-red-400">{{ entities|selectattr("risk_score", "ge", 60)|list|length }}</p>
+    <p class="text-xs text-zinc-500">High Risk (≥60)</p>
+  </div>
+</div>
+
+{% if learning|length > 0 %}
+<div class="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-4 mb-6">
+  <p class="text-xs text-yellow-400 font-semibold mb-1">🧠 Learning Phase Active</p>
+  <p class="text-xs text-zinc-400">{{ learning|length }} entities are still building baselines. UBA needs 7 days + 10 observations per entity before anomaly detection activates. During learning, only critical/high severity findings generate alerts.</p>
+</div>
+{% endif %}
+
+{% if entities %}
+<div class="rounded-xl border border-zinc-800 overflow-hidden">
+<table class="w-full text-sm"><thead><tr class="border-b border-zinc-800 bg-zinc-900/80">
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Entity</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Phase</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Observations</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Findings</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Risk Score</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500"></th>
+</tr></thead><tbody class="divide-y divide-zinc-800">
+{% for e in entities %}
+<tr class="hover:bg-zinc-800/40 cursor-pointer uba-row" data-provider="{{ e.provider }}" onclick="window.location='/uba/{{ e.entity_id }}'">
+  <td class="px-4 py-3">
+    <p class="text-white font-medium">{{ e.entity_id }}</p>
+    <p class="text-xs text-zinc-600"><span class="px-1.5 py-0.5 rounded text-xs font-mono {% if e.provider == 'aws' %}bg-orange-500/10 text-orange-400{% elif e.provider == 'gcp' %}bg-blue-500/10 text-blue-400{% elif e.provider == 'azure' %}bg-cyan-500/10 text-cyan-400{% else %}bg-zinc-700 text-zinc-300{% endif %}">{{ e.provider|upper }}</span></p>
+  </td>
+  <td class="px-4 py-3">
+    {% if e.baseline_phase == 'detecting' %}
+    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#9FD655]/15 text-[#9FD655] border border-[#9FD655]/30">Detecting</span>
+    {% else %}
+    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">Learning</span>
+    {% endif %}
+  </td>
+  <td class="px-4 py-3 text-zinc-400 text-xs font-mono">{{ e.observations }}</td>
+  <td class="px-4 py-3 text-zinc-400">{{ e.finding_count }}</td>
+  <td class="px-4 py-3">
+    <div class="flex items-center gap-2">
+      <span class="font-bold tabular-nums {% if e.risk_score >= 80 %}text-pink-400{% elif e.risk_score >= 60 %}text-red-400{% elif e.risk_score >= 40 %}text-orange-400{% else %}text-[#9FD655]{% endif %}">{{ "%.0f"|format(e.risk_score) }}</span>
+      <div class="w-16 h-1.5 rounded-full bg-zinc-800">
+        <div class="h-full rounded-full {% if e.risk_score >= 80 %}bg-pink-500{% elif e.risk_score >= 60 %}bg-red-400{% elif e.risk_score >= 40 %}bg-orange-400{% else %}bg-[#9FD655]{% endif %}" style="width:{{ e.risk_score }}%"></div>
+      </div>
+    </div>
+  </td>
+  <td class="px-4 py-3 text-xs text-zinc-500">→</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="text-center py-16 rounded-xl border border-zinc-800 bg-zinc-900/40">
+  <p class="text-sm text-zinc-500 mb-2">No entities tracked yet</p>
+  <p class="text-xs text-zinc-600">Run a scan or click "Re-learn from scans" to populate UBA data.</p>
+</div>
+{% endif %}
+
+<!-- Entity detail modal -->
+<div id="entity-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="em-title" class="text-lg font-bold text-white"></h2>
+      <button onclick="document.getElementById('entity-modal').classList.add('hidden')" class="text-zinc-500 hover:text-white text-xl">&times;</button>
+    </div>
+    <div id="em-content"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showEntity(eid){
+  fetch('/api/uba/entity/'+encodeURIComponent(eid)).then(r=>r.json()).then(e=>{
+    if(e.error) return;
+    document.getElementById('em-title').textContent = e.entity_id;
+    const b = e.baseline || {};
+    const phase = b.learning_complete ? 'Detecting Anomalies' : 'Learning Phase';
+    const phaseColor = b.learning_complete ? 'text-[#9FD655]' : 'text-yellow-400';
+
+    // Top types
+    const types = Object.entries(b.finding_types||{}).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const typesHtml = types.map(([t,c])=>`<div class="flex justify-between text-xs py-1"><span class="text-zinc-300 truncate">${t}</span><span class="text-zinc-500">${c}</span></div>`).join('');
+
+    // Top regions
+    const regions = Object.entries(b.regions||{}).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const regionsHtml = regions.map(([r,c])=>`<div class="flex justify-between text-xs py-1"><span class="text-zinc-300">${r}</span><span class="text-zinc-500">${c}</span></div>`).join('');
+
+    // History
+    const hist = (e.history||[]).slice(-10).reverse();
+    const histHtml = hist.map(h=>{
+      const anom = h.anomaly ? `<span class="px-1.5 py-0.5 rounded text-xs bg-red-500/15 text-red-400 ml-2">⚠ ${h.anomaly}</span>` : '';
+      return `<div class="flex items-center gap-2 text-xs py-1.5 border-b border-zinc-800/50">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0 ${h.severity==='critical'?'bg-pink-500':h.severity==='high'?'bg-red-400':h.severity==='medium'?'bg-orange-400':'bg-yellow-400'}"></span>
+        <span class="text-zinc-300 truncate flex-1">${h.title}</span>${anom}
+        <span class="text-zinc-600 shrink-0">${(h.time||'').slice(0,16)}</span>
+      </div>`;
+    }).join('');
+
+    document.getElementById('em-content').innerHTML = `
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <div class="rounded-lg border border-zinc-800 p-3">
+          <p class="text-xs text-zinc-500">Risk Score</p>
+          <p class="text-2xl font-bold ${e.risk_score>=80?'text-pink-400':e.risk_score>=60?'text-red-400':'text-orange-400'}">${Math.round(e.risk_score)}</p>
+        </div>
+        <div class="rounded-lg border border-zinc-800 p-3">
+          <p class="text-xs text-zinc-500">Phase</p>
+          <p class="text-sm font-semibold ${phaseColor}">${phase}</p>
+          <p class="text-xs text-zinc-600">${b.observations||0} observations</p>
+        </div>
+        <div class="rounded-lg border border-zinc-800 p-3">
+          <p class="text-xs text-zinc-500">Avg Severity</p>
+          <p class="text-sm font-semibold text-white">${(b.avg_severity||0).toFixed(1)} / 4.0</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div class="rounded-lg border border-zinc-800 p-3">
+          <p class="text-xs text-zinc-500 mb-2">Top Finding Types</p>
+          ${typesHtml || '<p class="text-xs text-zinc-600">None yet</p>'}
+        </div>
+        <div class="rounded-lg border border-zinc-800 p-3">
+          <p class="text-xs text-zinc-500 mb-2">Regions</p>
+          ${regionsHtml || '<p class="text-xs text-zinc-600">None yet</p>'}
+        </div>
+      </div>
+      <div class="rounded-lg border border-zinc-800 p-3">
+        <p class="text-xs text-zinc-500 mb-2">Recent Activity</p>
+        ${histHtml || '<p class="text-xs text-zinc-600">No history</p>'}
+      </div>
+    `;
+    document.getElementById('entity-modal').classList.remove('hidden');
+  });
+}
+
+function filterUBA(){
+  const prov = document.getElementById('uba-provider-filter').value;
+  document.querySelectorAll('.uba-row').forEach(row=>{
+    row.style.display = (!prov || row.dataset.provider === prov) ? '' : 'none';
+  });
+}
+
+function resetUBA(){
+  if(!confirm('Re-learn UBA from all scan data?')) return;
+  fetch('/api/uba/reset',{method:'POST'}).then(r=>r.json()).then(d=>{
+    const el=document.getElementById('uba-msg');el.classList.remove('hidden');
+    el.className='mb-4 rounded-lg border border-[#9FD655]/30 bg-[#9FD655]/10 px-4 py-3 text-sm text-[#9FD655]';
+    el.textContent=`Re-learned: ${d.entities} entities, ${d.alerts} alerts`;
+    setTimeout(()=>location.reload(),1500);
+  });
+}
+
+function decayScores(){
+  fetch('/api/uba/decay',{method:'POST'}).then(r=>r.json()).then(d=>{
+    const el=document.getElementById('uba-msg');el.classList.remove('hidden');
+    el.className='mb-4 rounded-lg border border-[#9FD655]/30 bg-[#9FD655]/10 px-4 py-3 text-sm text-[#9FD655]';
+    el.textContent=`Decayed ${d.entities} entities by 5%`;
+    setTimeout(()=>location.reload(),1500);
+  });
+}
+function forceDetection(eid){
+  const msg = eid ? `Start anomaly detection now for ${eid}?` : `Start anomaly detection for ALL entities? (This bypasses the learning phase)`;
+  if(!confirm(msg)) return;
+  fetch('/api/uba/force-detection', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({entity_id: eid})
+  }).then(r=>r.json()).then(d=>{
+    const el=document.getElementById('uba-msg');el.classList.remove('hidden');
+    el.className='mb-4 rounded-lg border border-[#9FD655]/30 bg-[#9FD655]/10 px-4 py-3 text-sm text-[#9FD655]';
+    el.textContent=`✓ Detection active for ${d.affected} entities`;
+    setTimeout(()=>location.reload(),1000);
+  });
+}
+</script>
+{% endblock %}

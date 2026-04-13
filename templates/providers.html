@@ -1,0 +1,246 @@
+{% extends "base.html" %}{% set active = "aws" %}
+{% block title %}Zuma — Cloud Providers{% endblock %}
+{% block content %}
+<h1 class="text-xl font-bold mb-2">Cloud Providers</h1>
+<p class="text-sm text-zinc-400 mb-6">Connect your cloud accounts to Zuma for security scanning and threat detection.</p>
+
+{% for p in all_providers %}
+{% set creds = saved.get(p.id, {}) %}
+{% set is_saved = p.id in saved %}
+<details class="group rounded-xl border {% if is_saved %}border-[#9FD655]/30{% else %}border-zinc-800{% endif %} bg-zinc-900/60 mb-4" {% if is_saved %}open{% endif %}>
+<summary class="flex items-center gap-3 p-5 cursor-pointer hover:bg-zinc-800/30">
+  <span class="text-2xl">{{ p.icon }}</span>
+  <div class="flex-1">
+    <p class="font-semibold text-white">{{ p.name }}</p>
+    <p class="text-xs {% if is_saved %}text-[#9FD655]{% else %}text-zinc-500{% endif %}">{% if is_saved %}✓ Connected{% else %}Not configured{% endif %}</p>
+  </div>
+  <svg class="w-4 h-4 text-zinc-600 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+</summary>
+
+<div class="px-5 pb-5 border-t border-zinc-800">
+
+<!-- Setup Guide -->
+{% if p.id == 'aws' %}
+<div class="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4 mt-4 mb-4">
+  <p class="text-xs font-semibold text-blue-400 mb-2">📋 How to get AWS credentials</p>
+  <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+    <li>Go to <a href="https://console.aws.amazon.com/iam/home#/users" target="_blank" class="text-zuma hover:underline">AWS IAM Console → Users ↗</a></li>
+    <li>Click <b class="text-white">Create user</b> (or select existing user)</li>
+    <li>Name it <code class="text-zinc-300 bg-zinc-800 px-1 rounded">zuma-scanner</code></li>
+    <li>Click <b class="text-white">Attach policies directly</b> and add:
+      <div class="ml-4 mt-1 space-y-1">
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">SecurityAudit</code> <span class="text-zinc-600">— Prowler scans (required)</span></div>
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">ViewOnlyAccess</code> <span class="text-zinc-600">— Read resource configs (required)</span></div>
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">AmazonGuardDutyFullAccess</code> <span class="text-zinc-600">— Cloud detections (recommended)</span></div>
+      </div>
+    </li>
+    <li>Click <b class="text-white">Create user</b></li>
+    <li>Go to <b class="text-white">Security credentials</b> tab → <b class="text-white">Create access key</b></li>
+    <li>Select <b class="text-white">Third-party service</b> → Create</li>
+    <li>Copy the <b class="text-white">Access Key ID</b> and <b class="text-white">Secret Access Key</b> below</li>
+  </ol>
+  <div class="flex gap-2 mt-3">
+    <a href="https://console.aws.amazon.com/iam/home#/users" target="_blank" class="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open IAM Console ↗</a>
+    <a href="https://console.aws.amazon.com/guardduty" target="_blank" class="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open GuardDuty ↗</a>
+  </div>
+</div>
+
+{% elif p.id == 'gcp' %}
+<div class="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4 mt-4 mb-4">
+  <p class="text-xs font-semibold text-blue-400 mb-2">📋 How to get GCP credentials</p>
+  <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+    <li>Go to <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" class="text-zuma hover:underline">GCP Console → Service Accounts ↗</a></li>
+    <li>Select your project (or <a href="https://console.cloud.google.com/projectcreate" target="_blank" class="text-zuma hover:underline">create one ↗</a>)</li>
+    <li><b class="text-white">Enable required APIs</b> — click each link:
+      <div class="ml-4 mt-1 space-y-1">
+        <div><a href="https://console.cloud.google.com/apis/library/securitycenter.googleapis.com" target="_blank" class="text-zuma hover:underline">Enable Security Command Center API ↗</a> <span class="text-zinc-600">(required for SCC findings)</span></div>
+        <div><a href="https://console.cloud.google.com/apis/library/compute.googleapis.com" target="_blank" class="text-zuma hover:underline">Enable Compute Engine API ↗</a> <span class="text-zinc-600">(for VM scanning)</span></div>
+      </div>
+    </li>
+    <li>Click <b class="text-white">+ Create Service Account</b></li>
+    <li>Name it <code class="text-zinc-300 bg-zinc-800 px-1 rounded">zuma-scanner</code></li>
+    <li>Grant roles:
+      <div class="ml-4 mt-1 space-y-1">
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Security Center Admin</code> <span class="text-zinc-600">— SCC findings</span></div>
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Viewer</code> <span class="text-zinc-600">— Read all resources</span></div>
+      </div>
+    </li>
+    <li>Click <b class="text-white">Done</b></li>
+    <li>Click the service account → <b class="text-white">Keys</b> tab → <b class="text-white">Add Key → Create new key → JSON</b></li>
+    <li>A <code class="text-zinc-300">.json</code> file downloads — <b class="text-white">upload it below</b></li>
+  </ol>
+  <div class="flex gap-2 mt-3">
+    <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" class="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open Service Accounts ↗</a>
+    <a href="https://console.cloud.google.com/security/command-center" target="_blank" class="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open Security Command Center ↗</a>
+  </div>
+</div>
+
+{% elif p.id == 'azure' %}
+<div class="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4 mt-4 mb-4">
+  <p class="text-xs font-semibold text-blue-400 mb-2">📋 How to get Azure credentials</p>
+  <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+    <li>Go to <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" class="text-zuma hover:underline">Azure Portal → App Registrations ↗</a></li>
+    <li>Click <b class="text-white">+ New registration</b></li>
+    <li>Name it <code class="text-zinc-300 bg-zinc-800 px-1 rounded">zuma-scanner</code>, click <b class="text-white">Register</b></li>
+    <li>Copy the <b class="text-white">Application (client) ID</b> and <b class="text-white">Directory (tenant) ID</b></li>
+    <li>Go to <b class="text-white">Certificates & secrets → + New client secret</b> → Copy the <b class="text-white">Value</b></li>
+    <li>Go to <a href="https://portal.azure.com/#view/Microsoft_Azure_Billing/SubscriptionsBlade" target="_blank" class="text-zuma hover:underline">Subscriptions ↗</a> → Copy your <b class="text-white">Subscription ID</b></li>
+    <li>Go to Subscription → <b class="text-white">Access control (IAM) → + Add role assignment</b></li>
+    <li>Assign roles:
+      <div class="ml-4 mt-1 space-y-1">
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Reader</code> <span class="text-zinc-600">— Read all resources</span></div>
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Security Reader</code> <span class="text-zinc-600">— Defender findings</span></div>
+      </div>
+    </li>
+  </ol>
+  <div class="flex gap-2 mt-3">
+    <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" class="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open App Registrations ↗</a>
+    <a href="https://portal.azure.com/#view/Microsoft_Azure_Security/SecurityMenuBlade" target="_blank" class="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open Defender ↗</a>
+  </div>
+</div>
+
+{% elif p.id == 'kubernetes' %}
+<div class="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4 mt-4 mb-4">
+  <p class="text-xs font-semibold text-blue-400 mb-2">📋 How to get Kubernetes credentials</p>
+  <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+    <li>Your kubeconfig is usually at <code class="text-zinc-300 bg-zinc-800 px-1 rounded">~/.kube/config</code></li>
+    <li>To check: run <code class="text-zinc-300 bg-zinc-800 px-1 rounded">kubectl config view</code> in your terminal</li>
+    <li>Enter the full path to your kubeconfig file below</li>
+    <li>If you have multiple clusters, enter the <b class="text-white">context name</b> (run <code class="text-zinc-300 bg-zinc-800 px-1 rounded">kubectl config get-contexts</code> to list them)</li>
+  </ol>
+</div>
+
+{% elif p.id == 'm365' %}
+<div class="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4 mt-4 mb-4">
+  <p class="text-xs font-semibold text-blue-400 mb-2">📋 How to get Microsoft 365 credentials</p>
+  <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+    <li>Go to <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" class="text-zuma hover:underline">Azure Portal → App Registrations ↗</a></li>
+    <li>Register a new app (same steps as Azure above)</li>
+    <li>Go to <b class="text-white">API permissions → + Add → Microsoft Graph</b></li>
+    <li>Add <b class="text-white">Application permissions</b>: <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Directory.Read.All</code>, <code class="text-yellow-400 bg-zinc-800 px-1 rounded">SecurityEvents.Read.All</code></li>
+    <li>Click <b class="text-white">Grant admin consent</b></li>
+  </ol>
+</div>
+
+{% elif p.id == 'github' %}
+<div class="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4 mt-4 mb-4">
+  <p class="text-xs font-semibold text-blue-400 mb-2">📋 How to get GitHub credentials</p>
+  <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+    <li>Go to <a href="https://github.com/settings/tokens?type=beta" target="_blank" class="text-zuma hover:underline">GitHub → Settings → Personal Access Tokens ↗</a></li>
+    <li>Click <b class="text-white">Generate new token (Fine-grained)</b></li>
+    <li>Select your <b class="text-white">Organization</b> as resource owner</li>
+    <li>Under <b class="text-white">Repository access</b>, select <b class="text-white">All repositories</b></li>
+    <li>Under <b class="text-white">Permissions → Organization</b>, enable:
+      <div class="ml-4 mt-1 space-y-1">
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Members: Read</code></div>
+        <div class="flex items-center gap-2"><span class="text-[#9FD655]">●</span> <code class="text-yellow-400 bg-zinc-800 px-1 rounded">Administration: Read</code></div>
+      </div>
+    </li>
+    <li>Click <b class="text-white">Generate token</b> → Copy it below</li>
+  </ol>
+  <a href="https://github.com/settings/tokens?type=beta" target="_blank" class="inline-block mt-2 rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800">Open GitHub Tokens ↗</a>
+</div>
+{% endif %}
+
+<!-- Credential Form -->
+<form id="form-{{ p.id }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+  {% for f in p.fields %}
+  <div>
+    <label class="text-xs text-zinc-400">{{ f.label }}</label>
+    <div class="relative mt-1">
+      {% if f.type == 'file' %}
+      <input type="hidden" id="inp-{{ p.id }}-{{ f.name }}" value="{{ creds.get(f.name, '') }}">
+      <div id="drop-{{ p.id }}-{{ f.name }}" class="w-full rounded-lg border-2 border-dashed border-zinc-700 bg-zinc-800 px-3 py-4 text-center cursor-pointer hover:border-zuma/50 transition-colors"
+        onclick="document.getElementById('file-{{ p.id }}-{{ f.name }}').click()"
+        ondragover="event.preventDefault();this.classList.add('border-zuma')" ondragleave="this.classList.remove('border-zuma')"
+        ondrop="event.preventDefault();this.classList.remove('border-zuma');uploadCredFile('{{ p.id }}','{{ f.name }}',event.dataTransfer.files[0])">
+        <p id="drop-text-{{ p.id }}-{{ f.name }}" class="text-xs text-zinc-500">
+          {% if creds.get(f.name) %}✓ {{ creds.get(f.name).split('/')[-1] }}{% else %}📁 Click to upload or drag {{ f.get('accept','.json') }} file{% endif %}
+        </p>
+      </div>
+      <input type="file" id="file-{{ p.id }}-{{ f.name }}" accept="{{ f.get('accept','') }}" class="hidden"
+        onchange="uploadCredFile('{{ p.id }}','{{ f.name }}',this.files[0])">
+      {% else %}
+      <input name="{{ f.name }}" id="inp-{{ p.id }}-{{ f.name }}" type="{{ f.type }}" value="{{ creds.get(f.name, f.get('default','')) }}" placeholder="{{ f.get('placeholder','') }}" class="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 {% if f.type == 'password' %}pr-9{% endif %} text-sm text-white {% if f.get('mono') %}font-mono{% endif %} focus:border-[#9FD655] focus:outline-none">
+      {% if f.type == 'password' %}
+      <button type="button" onclick="toggleEye('inp-{{ p.id }}-{{ f.name }}', this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 p-1">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</form>
+
+<!-- Action buttons -->
+<div class="flex items-center gap-2 mt-4">
+  <button onclick="saveProvider('{{ p.id }}')" class="rounded-lg bg-[#9FD655] px-4 py-2 text-sm font-semibold text-black hover:bg-[#8bc847]">Save</button>
+  <button onclick="testProvider('{{ p.id }}')" id="test-{{ p.id }}" class="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800">Test Connection</button>
+  {% if p.id in ['aws', 'gcp', 'azure'] %}
+  <button onclick="checkPerms('{{ p.id }}')" id="perms-{{ p.id }}" class="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800">Check Permissions</button>
+  {% endif %}
+  <span id="status-{{ p.id }}" class="text-xs max-w-[300px] truncate ml-2"></span>
+</div>
+
+<!-- Permission results -->
+<div id="perms-result-{{ p.id }}" class="hidden mt-4 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+  <p class="text-xs font-semibold text-zinc-300 mb-3">Permission Check</p>
+  <div id="perms-list-{{ p.id }}"></div>
+</div>
+
+</div>
+</details>
+{% endfor %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleEye(inputId, btn){
+  const inp = document.getElementById(inputId);
+  const showing = inp.type === 'text';
+  inp.type = showing ? 'password' : 'text';
+}
+function getFormData(p){const f=document.getElementById('form-'+p);const d={};f.querySelectorAll('input').forEach(i=>{if(i.name)d[i.name]=i.value;else if(i.id&&i.id.startsWith('inp-')){const k=i.id.replace('inp-'+p+'-','');d[k]=i.value}});return d}
+function saveProvider(p){fetch('/api/providers/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p,...getFormData(p)})}).then(r=>r.json()).then(()=>{const e=document.getElementById('status-'+p);e.textContent='✓ Saved';e.className='text-xs text-[#9FD655]';setTimeout(()=>location.reload(),1000)})}
+function uploadCredFile(provider, field, file){
+  if(!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  const txt = document.getElementById('drop-text-'+provider+'-'+field);
+  txt.textContent = 'Uploading...';
+  txt.className = 'text-xs text-yellow-400';
+  fetch('/api/providers/upload-credentials',{method:'POST',body:fd})
+  .then(r=>r.json()).then(d=>{
+    if(d.ok){
+      document.getElementById('inp-'+provider+'-'+field).value = d.path;
+      txt.textContent = '✓ ' + file.name;
+      txt.className = 'text-xs text-[#9FD655]';
+    } else {
+      txt.textContent = '✗ ' + (d.error||'Upload failed');
+      txt.className = 'text-xs text-red-400';
+    }
+  });
+}
+function testProvider(p){const b=document.getElementById('test-'+p);const e=document.getElementById('status-'+p);b.disabled=true;b.textContent='Testing...';e.textContent='';
+fetch('/api/providers/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p,...getFormData(p)})}).then(()=>fetch('/api/providers/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p})})).then(r=>r.json()).then(d=>{if(d.success){e.textContent='✓ '+d.identity;e.className='text-xs text-[#9FD655]'}else{e.textContent='✗ '+d.error;e.className='text-xs text-red-400'}b.disabled=false;b.textContent='Test Connection'})}
+function checkPerms(p){
+  const btn=document.getElementById('perms-'+p);
+  btn.disabled=true; btn.textContent='Checking...';
+  fetch('/api/providers/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p,...getFormData(p)})})
+  .then(()=>fetch('/api/providers/check-permissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:p})}))
+  .then(r=>r.json()).then(d=>{
+    const box=document.getElementById('perms-result-'+p);
+    const list=document.getElementById('perms-list-'+p);
+    box.classList.remove('hidden');
+    if(!d.checks||d.checks.length===0){list.innerHTML='<p class="text-xs text-zinc-500">'+(d.note||'No checks')+'</p>';} else {
+      list.innerHTML=d.checks.map(c=>{
+        if(c.ok) return '<div class="flex items-center gap-2 py-1.5 text-xs"><span class="text-[#9FD655]">✓</span><span class="text-white">'+c.name+'</span></div>';
+        return '<div class="py-1.5 text-xs"><div class="flex items-center gap-2"><span class="text-red-400">✗</span><span class="text-white">'+c.name+'</span><span class="text-red-400">Missing</span></div></div>';
+      }).join('');
+    }
+    btn.disabled=false; btn.textContent='Check Permissions';
+  });
+}
+</script>
+{% endblock %}

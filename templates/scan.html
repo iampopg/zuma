@@ -1,0 +1,486 @@
+{% extends "base.html" %}{% set active = "scan" %}
+{% block title %}Zuma — Run Scan{% endblock %}
+{% block content %}
+<h1 class="text-xl font-bold mb-6">Run Security Scan</h1>
+<div class="max-w-5xl">
+
+  <!-- Config form -->
+  <div id="config" class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-8 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="text-xs text-zinc-400">Cloud Provider</label>
+        <select id="provider" onchange="updateCompliance()" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white focus:border-[#9FD655] focus:outline-none">
+          {% for p in configured_providers %}<option value="{{ p }}">{{ p|upper }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-zinc-400">Severity Filter</label>
+        <select id="severity" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white focus:border-[#9FD655] focus:outline-none">
+          <option value="">All severities</option>
+          <option value="critical">Critical only</option>
+          <option value="high">High & above</option>
+          <option value="medium">Medium & above</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-6">
+      <label class="text-xs text-zinc-400">Compliance Framework</label>
+      <select id="compliance" class="w-full mt-1 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm text-white focus:border-[#9FD655] focus:outline-none">
+        <option value="">Run all checks</option>
+        {% if configured_providers %}
+          {% set first_p = configured_providers[0] %}
+          {% for fw_id, fw_name in compliance.get(first_p, []) %}
+            <option value="{{ fw_id }}">{{ fw_name }}</option>
+          {% endfor %}
+        {% endif %}
+      </select>
+    </div>
+    <button onclick="startScan()" id="runBtn" class="rounded-lg bg-[#9FD655] px-6 py-2.5 text-sm font-semibold text-black hover:bg-[#8bc847]">▶ Run Scan</button>
+  </div>
+
+  <!-- Live terminal -->
+  <div id="terminal-box" class="hidden mb-6">
+    <!-- Header bar -->
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-[#9FD655] animate-pulse"></div>
+        <span id="status-text" class="text-sm font-medium text-zinc-200">Initialising scan...</span>
+      </div>
+      <button onclick="stopScan()" id="stop-btn" class="rounded-lg border border-red-500/30 px-4 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/10">■ Stop Scan</button>
+      <span id="line-count" class="text-xs text-zinc-600 font-mono">0 lines</span>
+    </div>
+
+    <!-- Stat pills -->
+    <div class="flex gap-3 mb-3">
+      <div class="flex items-center gap-1.5 rounded-full border border-[#9FD655]/30 bg-[#9FD655]/10 px-3 py-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#9FD655]"></span>
+        <span class="text-xs font-semibold text-[#9FD655]">PASS <span id="s-pass">0</span></span>
+      </div>
+      <div class="flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+        <span class="text-xs font-semibold text-red-400">FAIL <span id="s-fail">0</span></span>
+      </div>
+      <div class="flex items-center gap-1.5 rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+        <span class="text-xs font-semibold text-zinc-400">MANUAL <span id="s-manual">0</span></span>
+      </div>
+      <div class="flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1">
+        <span class="text-xs text-zinc-500">TOTAL <span id="s-total" class="text-white font-semibold">0</span></span>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="h-1.5 w-full rounded-full bg-zinc-800 mb-3">
+      <div id="progress-bar" class="h-full rounded-full bg-[#9FD655] transition-all duration-500" style="width:2%"></div>
+    </div>
+
+    <!-- Terminal output -->
+    <div id="terminal" class="h-[420px] overflow-y-auto rounded-xl border border-zinc-800 bg-[#0a0a0a] p-4 font-mono text-xs leading-5 scroll-smooth"></div>
+
+    <!-- Done banner -->
+    <div id="done-box" class="hidden mt-4 rounded-xl border px-5 py-4 flex items-center gap-4">
+      <span id="done-icon" class="text-2xl"></span>
+      <div class="flex-1">
+        <p id="done-text" class="text-sm font-semibold"></p>
+        <p id="done-stats" class="text-xs text-zinc-400 mt-0.5"></p>
+      </div>
+      <button onclick="showResults()" id="results-btn" class="hidden rounded-lg bg-[#9FD655] px-4 py-2 text-xs font-semibold text-black hover:bg-[#8bc847]">View Results ↓</button>
+      <a id="report-link" href="#" class="hidden rounded-lg border border-[#9FD655]/30 px-4 py-2 text-xs font-semibold text-[#9FD655] hover:bg-[#9FD655]/10">Full Report →</a>
+      <button onclick="newScan()" class="rounded-lg border border-zinc-700 px-4 py-2 text-xs text-zinc-300 hover:bg-zinc-800">New Scan</button>
+    </div>
+  </div>
+
+  <!-- CSV Results cards -->
+  <div id="results-box" class="hidden">
+    <h2 class="text-sm font-semibold mb-4 text-zinc-300">Scan Results</h2>
+
+    <!-- Severity breakdown -->
+    <div id="sev-breakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6"></div>
+
+    <!-- Findings table -->
+    <div class="rounded-xl border border-zinc-800 overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-zinc-900/80 border-b border-zinc-800">
+        <span class="text-xs font-semibold text-zinc-300">Failed Checks</span>
+        <div class="flex gap-2">
+          <select id="filter-sev" onchange="renderTable()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+            <option value="">All severities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select id="filter-svc" onchange="renderTable()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+            <option value="">All services</option>
+          </select>
+        </div>
+      </div>
+      <div id="findings-table" class="divide-y divide-zinc-800/60 max-h-[500px] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Scan history -->
+  {% if history %}
+  <div class="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <h2 class="text-sm font-semibold mb-3 text-zinc-300">Recent Scans</h2>
+    <div class="space-y-1">
+    {% for s in history %}
+    <div class="flex items-center gap-3 text-xs py-2 px-2 rounded-lg hover:bg-zinc-800/50 cursor-pointer" onclick="window.location='/scan/{{ s.scan_id }}'">
+      <span class="w-2 h-2 rounded-full shrink-0 {% if s.status == 'completed' %}bg-[#9FD655]{% else %}bg-red-400{% endif %}"></span>
+      <span class="text-zinc-300 uppercase font-medium w-16">{{ s.provider }}</span>
+      <span class="text-zinc-500 flex-1 truncate">{{ s.compliance }}</span>
+      <span class="text-zinc-600">{{ s.started[:16] }}</span>
+      <span class="text-[#9FD655] font-mono">&#10003;{{ s.stats.pass }}</span>
+      <span class="text-red-400 font-mono">&#10007;{{ s.stats.fail }}</span>
+      <span class="ml-2 text-zinc-400 hover:text-white">View Report →</span>
+    </div>
+    {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COMPLIANCE = {{ compliance | tojson | safe }} || {};
+let scanId = null, pollTimer = null, allRows = [];
+
+// Resume scan if one was running before navigation
+window.addEventListener('DOMContentLoaded', function(){
+  const saved = localStorage.getItem('zuma_scan_id');
+  if(!saved) return;
+  fetch('/api/scan/status/'+saved).then(r=>r.json()).then(d=>{
+    if(d.status === 'not_found'){ localStorage.removeItem('zuma_scan_id'); return; }
+    scanId = saved;
+    document.getElementById('config').classList.add('hidden');
+    document.getElementById('terminal-box').classList.remove('hidden');
+    if(d.status === 'running'){
+      pollTimer = setInterval(pollStatus, 1500);
+    } else {
+      finishScan(d);
+    }
+  });
+});
+
+function loadScan(sid){
+  scanId = sid;
+  document.getElementById('config').classList.add('hidden');
+  document.getElementById('terminal-box').classList.remove('hidden');
+  fetch('/api/scan/status/'+sid).then(r=>r.json()).then(d=>{
+    if(d.status==='running'){
+      localStorage.setItem('zuma_scan_id', sid);
+      pollTimer = setInterval(pollStatus, 1500);
+    } else {
+      finishScan(d);
+    }
+  });
+}
+
+function newScan(){
+  localStorage.removeItem('zuma_scan_id');
+  location.reload();
+}
+
+function stopScan(){
+  if(!scanId) return;
+  fetch('/api/scan/stop/'+scanId, {method:'POST'}).then(r=>r.json()).then(d=>{
+    document.getElementById('stop-btn').disabled = true;
+    document.getElementById('stop-btn').textContent = 'Stopping...';
+  });
+}
+
+function downloadReport(sid){
+  window.location.href = '/api/scan/download/'+sid;
+}
+
+function updateCompliance(){
+  try {
+    const provEl = document.getElementById('provider');
+    const p = (provEl ? provEl.value : "").toLowerCase();
+    const sel = document.getElementById('compliance');
+    if(!sel) return;
+    
+    // Save current selection if possible
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Run all checks</option>';
+    
+    let list = COMPLIANCE[p];
+    if(!list) {
+      const key = Object.keys(COMPLIANCE).find(k => k.toLowerCase() === p);
+      if(key) list = COMPLIANCE[key];
+    }
+
+    if (list && Array.isArray(list)) {
+      list.forEach(item => {
+        if (!item || item.length < 2) return;
+        const o = document.createElement('option'); 
+        o.value = item[0]; 
+        o.textContent = item[1]; 
+        if(o.value === current) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+  } catch (e) {
+    console.error("Compliance update failed:", e);
+  }
+}
+// Initial sync
+if (document.readyState === 'complete') {
+  updateCompliance();
+} else {
+  window.addEventListener('load', updateCompliance);
+}
+
+// --- GLOBAL DEBUG ---
+window.onerror = function(msg, url, line, col, error) {
+  const e = `[JS_ERROR] ${msg} at ${url}:${line}:${col}`;
+  console.error(e);
+  alert(e);
+  return false;
+};
+
+function startScan(){
+  console.log("[DEBUG] startScan() button clicked!");
+  try {
+    const pEl = document.getElementById('provider');
+    const cEl = document.getElementById('compliance');
+    const sEl = document.getElementById('severity');
+    
+    if(!pEl){ console.error("[DEBUG] Error: provider element missing"); return; }
+    
+    const provider  = pEl.value;
+    const compliance= cEl ? cEl.value : "";
+    const severity  = sEl ? sEl.value : "";
+    
+    console.log("[DEBUG] Fetching with payload:", {provider, compliance, severity});
+    
+    const cfg = document.getElementById('config');
+    const term = document.getElementById('terminal-box');
+    
+    if(cfg) cfg.classList.add('hidden');
+    if(term) term.classList.remove('hidden');
+    
+    fetch('/api/scan/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({provider,compliance,severity})
+    })
+    .then(r => {
+      console.log("[DEBUG] Fetch response status:", r.status);
+      if (r.redirected || r.status === 401 || r.status === 302) {
+        console.error("[DEBUG] Detected redirect to login");
+        alert("Session Expired: Please refresh or log in again.");
+        location.reload();
+        return;
+      }
+      return r.json();
+    })
+    .then(d => {
+      if(!d) return;
+      console.log("[DEBUG] Scan Start Response:", d);
+      if(d.error){
+        console.error("[DEBUG] Server returned error:", d.error);
+        alert("Server Error: " + d.error);
+        location.reload();
+        return;
+      }
+      scanId = d.scan_id;
+      console.log("[DEBUG] Scan assigned ID:", scanId);
+      localStorage.setItem('zuma_scan_id', scanId);
+      pollTimer = setInterval(pollStatus, 1500);
+    })
+    .catch(err => {
+      console.error("[DEBUG] Fetch Network Error:", err);
+      alert("Network Error: Is the server running? " + err.message);
+    });
+  } catch (err) {
+    console.error("[DEBUG] Fatal Script Error:", err);
+    alert("Script Error: " + err.message);
+  }
+}
+
+const SEV_COLOR = {
+  critical: 'text-pink-400',
+  high:     'text-red-400',
+  medium:   'text-orange-400',
+  low:      'text-yellow-400',
+  pass:     'text-[#9FD655]',
+  info:     'text-blue-400',
+};
+
+function lineColor(l){
+  const t = l.trimStart();
+  if(t.startsWith('PASS ') || l.includes('| PASS |'))  return 'text-[#9FD655]';
+  if(t.startsWith('FAIL ') || l.includes('| FAIL |'))  return 'text-red-400';
+  if(t.startsWith('MANUAL ') || l.includes('| MANUAL |')) return 'text-zinc-500';
+  if(t.startsWith('INFO '))   return 'text-blue-400';
+  if(l.includes('CRITICAL'))  return 'text-pink-400';
+  if(l.includes('ERROR'))     return 'text-red-500';
+  if(l.includes('WARNING'))   return 'text-yellow-400';
+  if(l.includes('Check ID:')) return 'text-purple-300 font-semibold';
+  if(l.includes('Scanning') || l.includes('service')) return 'text-purple-400';
+  return 'text-zinc-500';
+}
+
+function pollStatus(){
+  if(!scanId) return;
+  fetch('/api/scan/status/'+scanId).then(r=>{
+    if(r.status === 401 || r.status === 302 || r.redirected){
+       clearInterval(pollTimer);
+       alert("Session expired. Please log in again.");
+       location.reload();
+       return;
+    }
+    return r.json();
+  }).then(d=>{
+    if(!d) return;
+    // Update terminal
+    const t = document.getElementById('terminal');
+    t.innerHTML = d.lines.map(l=>
+      `<div class="${lineColor(l)}">${l.replace(/</g,'&lt;')}</div>`
+    ).join('');
+    t.scrollTop = t.scrollHeight;
+
+    // Update pills
+    document.getElementById('s-pass').textContent   = d.stats.pass;
+    document.getElementById('s-fail').textContent   = d.stats.fail;
+    document.getElementById('s-manual').textContent = d.stats.manual;
+    document.getElementById('s-total').textContent  = d.stats.total;
+    document.getElementById('line-count').textContent = d.total_lines + ' lines';
+
+    // Progress
+    const pct = (d.status==='completed'||d.status==='failed') ? 100
+              : Math.min(92, Math.max(3, d.total_lines / 6));
+    document.getElementById('progress-bar').style.width = pct + '%';
+
+    if(d.status==='completed' || d.status==='failed'){
+      clearInterval(pollTimer);
+      localStorage.removeItem('zuma_scan_id');
+      finishScan(d);
+    }
+  });
+}
+
+function finishScan(d){
+  const dot  = document.getElementById('status-dot');
+  const box  = document.getElementById('done-box');
+  const ok   = d.status === 'completed';
+
+  dot.classList.remove('animate-pulse');
+  dot.className = `w-2.5 h-2.5 rounded-full ${ok ? 'bg-[#9FD655]' : 'bg-red-400'}`;
+  document.getElementById('status-text').textContent = ok ? 'Scan complete' : 'Scan failed';
+  document.getElementById('progress-bar').className =
+    `h-full rounded-full transition-all duration-500 ${ok ? 'bg-[#9FD655]' : 'bg-red-400'}`;
+
+  box.className = `mt-4 rounded-xl border px-5 py-4 flex items-center gap-4 ${ok
+    ? 'border-[#9FD655]/30 bg-[#9FD655]/5'
+    : 'border-red-500/30 bg-red-500/5'}`;
+  box.classList.remove('hidden');
+  document.getElementById('done-icon').textContent = ok ? '✅' : '❌';
+  document.getElementById('done-text').textContent = ok ? 'Scan completed successfully' : 'Scan failed';
+  document.getElementById('done-stats').textContent =
+    `PASS: ${d.stats.pass}  |  FAIL: ${d.stats.fail}  |  MANUAL: ${d.stats.manual}  |  Total: ${d.stats.total}`;
+
+  if(ok && d.csv_rows && d.csv_rows.length > 0){
+    allRows = d.csv_rows;
+    document.getElementById('results-btn').classList.remove('hidden');
+    document.getElementById('report-link').classList.remove('hidden');
+    document.getElementById('report-link').href = '/scan/' + scanId;
+    buildFilters(allRows);
+    buildBreakdown(allRows);
+    renderTable();
+  }
+}
+
+function showResults(){
+  document.getElementById('results-box').classList.remove('hidden');
+  document.getElementById('results-box').scrollIntoView({behavior:'smooth'});
+}
+
+function buildBreakdown(rows){
+  const fails = rows.filter(r=>r.STATUS==='FAIL');
+  const counts = {critical:0,high:0,medium:0,low:0,informational:0};
+  fails.forEach(r=>{ const s=(r.SEVERITY||'low').toLowerCase(); if(s in counts) counts[s]++; });
+  const colors = {critical:'border-pink-500/30 bg-pink-500/10 text-pink-400',
+                  high:'border-red-500/30 bg-red-500/10 text-red-400',
+                  medium:'border-orange-500/30 bg-orange-500/10 text-orange-400',
+                  low:'border-yellow-500/30 bg-yellow-500/10 text-yellow-400',
+                  informational:'border-zinc-600 bg-zinc-800 text-zinc-400'};
+  const el = document.getElementById('sev-breakdown');
+  el.innerHTML = Object.entries(counts).filter(([,v])=>v>0).map(([k,v])=>
+    `<div class="rounded-xl border ${colors[k]} p-4">
+       <p class="text-2xl font-bold tabular-nums">${v}</p>
+       <p class="text-xs mt-1 capitalize">${k}</p>
+     </div>`
+  ).join('');
+}
+
+function buildFilters(rows){
+  const svcs = [...new Set(rows.filter(r=>r.STATUS==='FAIL').map(r=>r.SERVICE_NAME||'').filter(Boolean))].sort();
+  const sel = document.getElementById('filter-svc');
+  svcs.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o); });
+}
+
+function renderTable(){
+  const sevF = document.getElementById('filter-sev').value.toLowerCase();
+  const svcF = document.getElementById('filter-svc').value;
+  const rows = allRows.filter(r=>{
+    if(r.STATUS !== 'FAIL') return false;
+    if(sevF && (r.SEVERITY||'').toLowerCase() !== sevF) return false;
+    if(svcF && r.SERVICE_NAME !== svcF) return false;
+    return true;
+  });
+
+  const sevBadge = s => {
+    s = (s||'low').toLowerCase();
+    const cls = {critical:'bg-pink-500/15 text-pink-400 border-pink-500/30',
+                 high:'bg-red-500/15 text-red-400 border-red-500/30',
+                 medium:'bg-orange-500/15 text-orange-400 border-orange-500/30',
+                 low:'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+                 informational:'bg-zinc-800 text-zinc-400 border-zinc-600'}[s]||'bg-zinc-800 text-zinc-400 border-zinc-600';
+    return `<span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${cls}">${s}</span>`;
+  };
+
+  document.getElementById('findings-table').innerHTML = rows.length === 0
+    ? '<p class="text-center text-xs text-zinc-500 py-8">No findings match filter</p>'
+    : rows.slice(0,200).map(r=>{
+      const risk = r.RISK || '';
+      const rec = r.REMEDIATION_RECOMMENDATION_TEXT || '';
+      const compliance = (r.COMPLIANCE || '').replace(/•/g, '\n•').trim();
+      return `
+      <div class="px-5 py-4 hover:bg-zinc-800/20 border-b border-zinc-800/50">
+        <div class="flex items-start gap-3 mb-2">
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold border bg-red-500/15 text-red-400 border-red-500/30 shrink-0">FAIL</span>
+          <div class="shrink-0 mt-0.5">${sevBadge(r.SEVERITY)}</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-white">${r.CHECK_TITLE||r.CHECK_ID||''}</p>
+            <p class="text-xs text-zinc-500 font-mono mt-0.5">${r.CHECK_ID||''}</p>
+          </div>
+          <div class="shrink-0 text-right">
+            <p class="text-xs text-zinc-400 font-medium">${r.SERVICE_NAME||''}</p>
+            <p class="text-xs text-zinc-600">${r.REGION||''}</p>
+          </div>
+        </div>
+        <div class="ml-[108px] mb-2">
+          <p class="text-xs text-zinc-600 font-mono truncate mb-1">${r.RESOURCE_UID||''}</p>
+          <p class="text-sm text-zinc-300">${r.STATUS_EXTENDED||''}</p>
+        </div>
+        ${risk ? `<div class="ml-[108px] mb-2 rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3">
+          <p class="text-xs font-semibold text-red-400 mb-1">⚠ Risk</p>
+          <p class="text-xs text-zinc-300 leading-relaxed">${risk}</p>
+        </div>` : ''}
+        ${rec ? `<div class="ml-[108px] mb-2 rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-3">
+          <p class="text-xs font-semibold text-yellow-400 mb-1">💡 Recommendation</p>
+          <p class="text-xs text-zinc-300 leading-relaxed">${rec}</p>
+        </div>` : ''}
+        ${compliance ? `<div class="ml-[108px] rounded-lg border border-blue-500/20 bg-blue-500/5 px-4 py-3">
+          <p class="text-xs font-semibold text-blue-400 mb-1">📋 Compliance</p>
+          <div class="flex flex-wrap gap-1.5">${compliance.split(' | ').filter(c=>c.trim()).map(c => {
+            const parts = c.split(':');
+            const fw = (parts[0]||'').trim();
+            const refs = parts.slice(1).join(':').trim();
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border border-blue-500/20 bg-blue-500/10"><span class="font-semibold text-blue-300">${fw}</span>${refs ? '<span class="text-zinc-500">'+refs+'</span>' : ''}</span>`;
+          }).join('')}</div>
+        </div>` : ''}
+      </div>`}).join('');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,370 @@
+{% extends "base.html" %}{% set active = "help" %}
+{% block title %}Zuma — Help & Documentation{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+<h1 class="text-xl font-bold mb-2">Help & Documentation</h1>
+<p class="text-sm text-zinc-500 mb-8">Everything you need to know about Zuma Cloud Security Platform.</p>
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 mb-8">
+<p class="text-xs text-zinc-500 uppercase tracking-widest mb-3">Contents</p>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+<a href="#what-is-zuma" class="text-zuma hover:underline">What is Zuma?</a>
+<a href="#dashboard" class="text-zuma hover:underline">Dashboard Overview</a>
+<a href="#scans" class="text-zuma hover:underline">Running Scans</a>
+<a href="#reports" class="text-zuma hover:underline">Reports</a>
+<a href="#compliance" class="text-zuma hover:underline">Compliance Frameworks</a>
+<a href="#threats" class="text-zuma hover:underline">Threat Feed</a>
+<a href="#uba" class="text-zuma hover:underline">UBA Console</a>
+<a href="#risk-score" class="text-zuma hover:underline">Risk Scoring</a>
+<a href="#detections" class="text-zuma hover:underline">Cloud Detections</a>
+<a href="#resources" class="text-zuma hover:underline">Resources Inventory</a>
+<a href="#services" class="text-zuma hover:underline">Cloud Services</a>
+<a href="#ai" class="text-zuma hover:underline">AI Assistant</a>
+<a href="#providers" class="text-zuma hover:underline">Cloud Providers</a>
+<a href="#severity" class="text-zuma hover:underline">Severity Levels</a>
+<a href="#nigerian" class="text-zuma hover:underline">Nigerian Compliance</a>
+<a href="#glossary" class="text-zuma hover:underline">Glossary</a>
+</div>
+</div>
+<div id="help-sections" class="space-y-8"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const sections = [
+{id:"what-is-zuma",icon:"🛡",title:"What is Zuma?",body:`
+<p><b>Zuma</b> is a Cloud Security Posture Management (CSPM) platform built for the Nigerian government on top of <b>Prowler</b>, the world's most widely used open-source cloud security tool.</p>
+<p class="mt-2">Think of it as a <b>security control room</b> for your cloud infrastructure. It continuously scans your AWS, GCP, and Azure accounts for misconfigurations, compliance violations, and threats — then presents everything in one dashboard with actionable recommendations.</p>
+<p class="mt-2"><b>What Zuma adds on top of Prowler:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Nigerian compliance</b> — NITDA Cybersecurity Framework and NDPA 2023 (Nigeria Data Protection Act)</li>
+<li><b class="text-white">UBA</b> — User & Entity Behaviour Analytics with risk scoring (0–100)</li>
+<li><b class="text-white">Real-time threat detection</b> — AWS GuardDuty, GCP Security Command Center, Azure Defender</li>
+<li><b class="text-white">AI assistant</b> — Powered by Groq or local Ollama, calls MCP tools to query your real security data</li>
+<li><b class="text-white">No-code scanner</b> — Run Prowler scans from the browser, no terminal needed</li>
+<li><b class="text-white">Air-gap ready</b> — Runs fully offline with local AI, no data leaves your network</li>
+</ul>`},
+{id:"dashboard",icon:"📊",title:"Dashboard Overview",body:`
+<p>The <b>Overview Dashboard</b> (<code class="text-zuma">/</code>) is your security command center. Here's what each widget means:</p>
+<table class="w-full mt-3 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium w-44">Stats Row</td><td class="py-2 text-zinc-400">Seven cards showing: total alerts, critical alerts, high alerts, entities at risk (risk score ≥60), GuardDuty findings, tracked entities, and completed scans. These update every time you load the page.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Pass/Fail Donut</td><td class="py-2 text-zinc-400">A circular chart showing the ratio of passed vs failed security checks from your latest scan. <span class="text-[#9FD655]">Green = passed</span>, <span class="text-red-400">Red = failed</span>. The percentage in the center is your overall pass rate. Above 70% is good, below 40% needs urgent attention.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Severity Bars</td><td class="py-2 text-zinc-400">Horizontal bars showing how many failures exist at each severity level: <span class="text-pink-400">Critical</span>, <span class="text-red-400">High</span>, <span class="text-orange-400">Medium</span>, <span class="text-yellow-400">Low</span>. A wider bar means more failures at that level. Focus on critical and high first.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Top Failing Services</td><td class="py-2 text-zinc-400">The 8 cloud services (e.g. S3, IAM, CloudTrail) with the most failed checks. This tells you which parts of your infrastructure need the most work.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Severity Trend Chart</td><td class="py-2 text-zinc-400">A line chart showing how critical/high/medium/low failures change across multiple scans over time. If lines go up, your security is getting worse. If they go down, your fixes are working.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Recent Alerts</td><td class="py-2 text-zinc-400">The latest UBA alerts showing severity, entity name, and anomaly type. Click any alert to see full details, risk explanation, and AI analysis.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Top Risky Entities</td><td class="py-2 text-zinc-400">Cloud entities (IAM users, services, IPs, instances) with the highest risk scores. Score ranges from 0 (safe) to 100 (critical). Click to see the entity deep-dive page.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-white font-medium">Compliance Watchlist</td><td class="py-2 text-zinc-400">Top 6 compliance frameworks with their pass rates. Click any framework to drill down into individual requirements and see which checks pass or fail.</td></tr>
+<tr><td class="py-2 text-white font-medium">Top Failing Checks</td><td class="py-2 text-zinc-400">The 10 specific security checks that fail most often. These are the checks you should fix first for maximum impact.</td></tr>
+</tbody></table>`},
+{id:"scans",icon:"▶",title:"Running Scans",body:`
+<p>The <b>Run Scan</b> page (<code class="text-zuma">/scan</code>) lets you execute Prowler security scans without using a terminal.</p>
+<p class="mt-2"><b>How to run a scan:</b></p>
+<ol class="list-decimal list-inside mt-1 space-y-1 text-zinc-400">
+<li>Select a <b class="text-white">Cloud Provider</b> (AWS, GCP, Azure, etc.) — must be configured first</li>
+<li>Optionally select a <b class="text-white">Compliance Framework</b> (e.g. NITDA, CIS 6.0) — or leave blank to run all checks</li>
+<li>Optionally filter by <b class="text-white">Severity</b> (Critical only, High & above, etc.)</li>
+<li>Click <b class="text-white">▶ Run Scan</b></li>
+</ol>
+<p class="mt-2"><b>During the scan:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li>A live terminal shows Prowler's output in real-time</li>
+<li>Pass/Fail/Manual counters update as checks complete</li>
+<li>A progress bar shows estimated completion</li>
+<li>You can <b class="text-white">Stop</b> the scan at any time</li>
+<li>You can navigate away — the scan continues in the background. A green dot appears on the sidebar.</li>
+</ul>
+<p class="mt-2"><b>After the scan:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li>Click <b class="text-white">View Results</b> to see severity breakdown and failed checks</li>
+<li>The scan appears in <b class="text-white">Recent Scans</b> at the bottom — click to view the full report</li>
+<li>All scan data feeds into UBA, compliance, and the dashboard automatically</li>
+</ul>
+<p class="mt-2 text-yellow-400 text-xs">⚠ Only 1 scan can run at a time. If a scan is already running, you'll see an error.</p>`},
+{id:"reports",icon:"📄",title:"Reports",body:`
+<p>The <b>Report</b> page (<code class="text-zuma">/report</code>) lists all completed scans so you can revisit any past assessment.</p>
+<p class="mt-2">Each report card shows:</p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Provider badge</b> — AWS (orange), GCP (blue), Azure (cyan)</li>
+<li><b class="text-white">Pass / Fail / Total</b> counts</li>
+<li><b class="text-white">Severity breakdown</b> — Critical, High, Medium, Low failure counts</li>
+<li><b class="text-white">Timestamp</b> and scan ID</li>
+</ul>
+<p class="mt-2">Click any report to open the <b>full scan report</b> which includes:</p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Pass/Fail donut chart</b> with pass rate percentage</li>
+<li><b class="text-white">Severity bars</b> showing failure distribution</li>
+<li><b class="text-white">Top failing services</b> bar chart</li>
+<li><b class="text-white">Region heatmap</b> — which AWS/GCP/Azure regions have the most failures</li>
+<li><b class="text-white">Findings table</b> — every check with status, severity, resource ARN, and expandable:</li>
+<li class="ml-4"><span class="text-red-400">⚠ Risk</span> — explains why this failure is dangerous</li>
+<li class="ml-4"><span class="text-yellow-400">💡 Recommendation</span> — step-by-step fix instructions</li>
+<li class="ml-4"><span class="text-blue-400">📋 Compliance</span> — which frameworks this check maps to (CIS, NITDA, NDPA, etc.)</li>
+</ul>
+<p class="mt-2">You can also <b class="text-white">Download PDF</b> and <b class="text-white">Download CSV</b> for offline sharing.</p>`},
+{id:"compliance",icon:"🛡",title:"Compliance Frameworks",body:`
+<p>The <b>Compliance</b> page (<code class="text-zuma">/compliance</code>) shows how your cloud infrastructure measures against security standards and regulations.</p>
+<p class="mt-2"><b>What you see:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Framework cards</b> — each card shows a framework name, pass rate percentage, progress bar, and pass/fail counts</li>
+<li><b class="text-white">Nigerian frameworks</b> (NITDA, NDPA) are highlighted at the top with green borders</li>
+<li>44 frameworks are detected automatically from your scan data</li>
+</ul>
+<p class="mt-2"><b>Drill-down:</b> Click any framework to see:</p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Overall compliance rate</b> with a large progress bar</li>
+<li><b class="text-white">Fully Compliant / Partially / Non-Compliant</b> requirement counts</li>
+<li><b class="text-white">Each requirement</b> listed with its own pass rate and expandable check details</li>
+<li>Click a requirement to expand and see every individual check: status (PASS/FAIL), severity, service, region, resource ARN</li>
+<li>Failed checks show <span class="text-red-400">Risk explanation</span> and <span class="text-yellow-400">Fix recommendation</span></li>
+</ul>
+<p class="mt-2"><b>Common frameworks:</b></p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium w-32">CIS</td><td class="py-1.5 text-zinc-400">Center for Internet Security Benchmarks — industry-standard security configuration guidelines</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">NITDA</td><td class="py-1.5 text-zinc-400">Nigeria's National IT Development Agency cybersecurity framework — covers access control, encryption, logging, network security, incident response</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">NDPA 2023</td><td class="py-1.5 text-zinc-400">Nigeria Data Protection Act — encryption, access controls, audit trails, 72-hour breach notification, data residency</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">ISO 27001</td><td class="py-1.5 text-zinc-400">International information security management standard</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">PCI DSS</td><td class="py-1.5 text-zinc-400">Payment Card Industry Data Security Standard — required if processing card payments</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">SOC 2</td><td class="py-1.5 text-zinc-400">Service Organization Control — trust principles for cloud service providers</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">NIST CSF</td><td class="py-1.5 text-zinc-400">US National Institute of Standards and Technology Cybersecurity Framework</td></tr>
+<tr><td class="py-1.5 text-white font-medium">MITRE ATT&CK</td><td class="py-1.5 text-zinc-400">Adversary tactics and techniques knowledge base — maps findings to real attack patterns</td></tr>
+</tbody></table>`},
+{id:"threats",icon:"⚠",title:"Threat Feed",body:`
+<p>The <b>Threat Feed</b> (<code class="text-zuma">/threats</code>) shows all security alerts generated by the UBA engine.</p>
+<p class="mt-2"><b>Each alert shows:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Severity badge</b> — Critical (pink), High (red), Medium (orange), Low (yellow)</li>
+<li><b class="text-white">Title</b> — what was detected (e.g. "s3_bucket_public_access")</li>
+<li><b class="text-white">Entity</b> — which cloud resource or user triggered it</li>
+<li><b class="text-white">Anomaly type</b> — if the UBA engine detected unusual behaviour (rare finding type, unusual hour, new region)</li>
+<li><b class="text-white">Timestamp</b></li>
+</ul>
+<p class="mt-2">Click any alert to see the <b>full detail page</b> with entity risk profile and AI explanation. You can also <b>download a PDF</b> of any alert for reporting.</p>
+<p class="mt-2"><b>How alerts are generated:</b></p>
+<ol class="list-decimal list-inside mt-1 space-y-1 text-zinc-400">
+<li>A scan runs or GuardDuty detects something</li>
+<li>The finding is fed into the UBA engine</li>
+<li>UBA evaluates it against configurable rules (severity thresholds, anomaly types, risk score thresholds)</li>
+<li>If a rule matches, an alert is fired</li>
+<li>The AI automatically generates an explanation in the background</li>
+</ol>`},
+{id:"uba",icon:"🧠",title:"UBA Console",body:`
+<p><b>User & Entity Behaviour Analytics (UBA)</b> (<code class="text-zuma">/uba</code>) tracks every cloud entity and builds a risk profile over time.</p>
+<p class="mt-2"><b>What is an "entity"?</b> Any cloud resource that can be a source of risk: an IAM user, a service (like S3 or CloudTrail), an EC2 instance, an IP address, or a role.</p>
+<p class="mt-2"><b>The UBA table shows:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Entity ID</b> — the resource identifier (ARN, service name, IP, etc.)</li>
+<li><b class="text-white">Provider badge</b> — AWS (orange), GCP (blue), Azure (cyan)</li>
+<li><b class="text-white">Phase</b> — "Learning" (building baseline, first 7 days) or "Detecting" (anomaly detection active)</li>
+<li><b class="text-white">Observations</b> — how many findings have been processed for this entity</li>
+<li><b class="text-white">Findings</b> — total finding count</li>
+<li><b class="text-white">Risk Score</b> — 0 to 100 with color-coded bar</li>
+</ul>
+<p class="mt-2"><b>Entity Deep-Dive:</b> Click any entity row to see:</p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li>Risk score gauge (circular chart)</li>
+<li>Top finding types — what kinds of failures this entity has</li>
+<li>Region distribution — which cloud regions this entity appears in</li>
+<li>Activity by hour — when findings occur (UTC), shown as a bar chart</li>
+<li>All alerts for this entity with AI explanations</li>
+<li>Finding history (last 50 events)</li>
+<li>"Analyze this entity" button — asks the AI for a detailed threat assessment</li>
+</ul>
+<p class="mt-2"><b>Learning Phase:</b> UBA needs 7 days and at least 10 observations per entity before anomaly detection activates. During learning, only critical/high severity findings generate alerts. After learning completes, the system can detect unusual patterns like rare finding types, activity at unusual hours, or findings from new regions.</p>
+<p class="mt-2"><b>Buttons:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Re-learn from scans</b> — resets all UBA data and rebuilds from existing scan results</li>
+<li><b class="text-white">Decay scores</b> — reduces all risk scores by 5% (simulates natural risk reduction over time)</li>
+<li><b class="text-white">Provider filter</b> — show only AWS, GCP, or Azure entities</li>
+</ul>`},
+{id:"risk-score",icon:"🎯",title:"Risk Scoring",body:`
+<p>Every entity gets a <b>risk score from 0 to 100</b>. Here's exactly how it's calculated:</p>
+<p class="mt-2"><b>Base score per finding severity:</b></p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-pink-400 font-medium w-24">Critical</td><td class="py-1.5 text-zinc-400">+40 points</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-red-400 font-medium">High</td><td class="py-1.5 text-zinc-400">+25 points</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-orange-400 font-medium">Medium</td><td class="py-1.5 text-zinc-400">+10 points</td></tr>
+<tr><td class="py-1.5 text-yellow-400 font-medium">Low</td><td class="py-1.5 text-zinc-400">+3 points</td></tr>
+</tbody></table>
+<p class="mt-2"><b>Attack-type bonuses</b> (added on top if the finding matches known attack patterns):</p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium w-44">PrivilegeEscalation</td><td class="py-1.5 text-zinc-400">+20 bonus</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">Exfiltration</td><td class="py-1.5 text-zinc-400">+20 bonus</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">LateralMovement</td><td class="py-1.5 text-zinc-400">+15 bonus</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">Persistence</td><td class="py-1.5 text-zinc-400">+15 bonus</td></tr>
+<tr><td class="py-1.5 text-white font-medium">UnauthorizedAccess</td><td class="py-1.5 text-zinc-400">+10 bonus</td></tr>
+</tbody></table>
+<p class="mt-2"><b>Anomaly bonuses</b> (after baseline learning completes):</p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li>Rare finding type (less than 5% of historical findings): +15</li>
+<li>Unusual hour (less than 2% of historical activity): +10</li>
+<li>New region (never seen before for this entity): +10</li>
+</ul>
+<p class="mt-2"><b>Diminishing returns:</b> The score uses <code class="text-zuma">headroom = 100 - current_score</code>. So if an entity is already at 80, a +25 finding only adds <code class="text-zuma">25 × (20/100) = 5</code> points. This prevents the score from jumping to 100 from a single finding.</p>
+<p class="mt-2"><b>Decay:</b> Scores decay by 5% daily if no new findings arrive. An entity at 80 drops to 76 after one day, 72.2 after two days, etc.</p>
+<p class="mt-2"><b>Color coding:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><span class="text-pink-400">80–100</span> — Critical risk, immediate action needed</li>
+<li><span class="text-red-400">60–79</span> — High risk, investigate soon</li>
+<li><span class="text-orange-400">40–59</span> — Medium risk, monitor</li>
+<li><span class="text-[#9FD655]">0–39</span> — Low risk, acceptable</li>
+</ul>`},
+{id:"detections",icon:"☁",title:"Cloud Detections",body:`
+<p><b>Cloud Detections</b> (<code class="text-zuma">/guardduty</code>) shows real-time threat findings from your cloud providers' native detection services:</p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-orange-400 font-medium w-32">AWS</td><td class="py-1.5 text-zinc-400"><b class="text-white">GuardDuty</b> — detects unauthorized access, compromised instances, malicious IPs, cryptocurrency mining, data exfiltration</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-blue-400 font-medium">GCP</td><td class="py-1.5 text-zinc-400"><b class="text-white">Security Command Center (SCC)</b> — detects misconfigurations, vulnerabilities, and threats across GCP resources</td></tr>
+<tr><td class="py-1.5 text-cyan-400 font-medium">Azure</td><td class="py-1.5 text-zinc-400"><b class="text-white">Defender for Cloud</b> — detects threats across Azure VMs, storage, databases, and containers</td></tr>
+</tbody></table>
+<p class="mt-2"><b>The page shows:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li>Three <b class="text-white">provider status cards</b> — shows if each service is active, configured, or needs setup</li>
+<li>A <b class="text-white">findings table</b> with provider badge, severity, type, title, region, and detection time</li>
+<li><b class="text-white">Filters</b> — by provider, severity, and search text</li>
+</ul>
+<p class="mt-2"><b>Poll All Providers</b> button manually triggers a check across all configured providers. Normally, polling happens automatically every 5 minutes in the background.</p>
+<p class="mt-2">Every detection finding is automatically fed into the UBA engine, which updates entity risk scores and may fire alerts.</p>`},
+{id:"resources",icon:"📦",title:"Resources Inventory",body:`
+<p>The <b>Resources</b> page (<code class="text-zuma">/resources</code>) lists every unique cloud resource discovered during scans.</p>
+<p class="mt-2"><b>What is a "resource"?</b> Any individual cloud object: an S3 bucket, an EC2 instance, an IAM user, a VPC, a CloudTrail trail, a GuardDuty detector, etc. Each resource has a unique ARN (Amazon Resource Name) or equivalent identifier.</p>
+<p class="mt-2"><b>The table shows:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Resource ARN</b> — the unique identifier (e.g. <code class="text-zinc-500">arn:aws:s3:::my-bucket</code>)</li>
+<li><b class="text-white">Service</b> — which cloud service it belongs to (s3, iam, ec2, etc.)</li>
+<li><b class="text-white">Region</b> — which cloud region it's in</li>
+<li><b class="text-white">Worst Severity</b> — the highest severity failure found on this resource. "Clean" means all checks passed.</li>
+<li><b class="text-white">Pass / Fail counts</b> — how many checks passed and failed for this specific resource</li>
+</ul>
+<p class="mt-2"><b>Summary cards</b> at the top show: total resources, resources with failures, clean resources, and total services.</p>
+<p class="mt-2"><b>Filters:</b> Filter by severity level or search by resource name/ARN.</p>`},
+{id:"services",icon:"🖥",title:"Cloud Services",body:`
+<p>The <b>Services</b> page (<code class="text-zuma">/services</code>) shows every cloud service that was scanned, with pass/fail rates per service.</p>
+<p class="mt-2"><b>What is a "service"?</b> A cloud service is a category of resources. For example:</p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">s3</b> — Simple Storage Service (file storage buckets)</li>
+<li><b class="text-white">iam</b> — Identity and Access Management (users, roles, policies)</li>
+<li><b class="text-white">ec2</b> — Elastic Compute Cloud (virtual servers)</li>
+<li><b class="text-white">cloudtrail</b> — Audit logging service</li>
+<li><b class="text-white">guardduty</b> — Threat detection service</li>
+<li><b class="text-white">vpc</b> — Virtual Private Cloud (networking)</li>
+<li><b class="text-white">rds</b> — Relational Database Service</li>
+<li><b class="text-white">kms</b> — Key Management Service (encryption keys)</li>
+</ul>
+<p class="mt-2">Each service card shows a <b class="text-white">pass rate percentage</b>, a progress bar, pass/fail counts, and how many resources belong to that service. Services with low pass rates need the most attention.</p>`},
+{id:"ai",icon:"🤖",title:"AI Assistant",body:`
+<p>The <b>AI Assistant</b> (<code class="text-zuma">/ai</code>) is a security chatbot that can query your real security data and give actionable advice.</p>
+<p class="mt-2"><b>How it works (MCP Tool-Calling):</b></p>
+<ol class="list-decimal list-inside mt-1 space-y-1 text-zinc-400">
+<li>You ask a question (e.g. "What are the biggest risks?")</li>
+<li>The AI decides which <b class="text-white">tools</b> to call based on your question</li>
+<li>Tools execute locally against your database — no data leaves your network</li>
+<li>The AI gets the tool results and synthesizes a response with real numbers</li>
+</ol>
+<p class="mt-2"><b>Available tools the AI can call:</b></p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-zuma font-mono w-48">get_threat_summary</td><td class="py-1.5 text-zinc-400">Overall threat landscape — alert counts, severity breakdown, top risky entities</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-zuma font-mono">get_uba_alerts</td><td class="py-1.5 text-zinc-400">Recent security alerts filtered by severity</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-zuma font-mono">get_entity_risk_profile</td><td class="py-1.5 text-zinc-400">Deep-dive on a specific entity's risk, anomalies, and history</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-zuma font-mono">get_cloud_detections</td><td class="py-1.5 text-zinc-400">Raw GuardDuty/SCC/Defender findings by provider and severity</td></tr>
+<tr><td class="py-1.5 text-zuma font-mono">get_scan_results</td><td class="py-1.5 text-zinc-400">Prowler scan results — pass/fail, severity, top failing services, sample failures</td></tr>
+</tbody></table>
+<p class="mt-2"><b>Example questions you can ask:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li>"What is the current threat level?"</li>
+<li>"Show me critical alerts"</li>
+<li>"What did the last scan find?"</li>
+<li>"Analyze the entity cloudtrail"</li>
+<li>"Are we compliant with NITDA?"</li>
+<li>"What should I fix first?"</li>
+<li>"Explain the S3 public access finding"</li>
+</ul>
+<p class="mt-2"><b>AI Providers:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Groq</b> — cloud-based, fast, good for testing. Requires API key. Data is sent to Groq's servers.</li>
+<li><b class="text-white">Local (Ollama)</b> — runs on your server, no data leaves your network. Requires a GPU or decent CPU. Recommended for production/government use.</li>
+</ul>
+<p class="mt-2"><b>Audit:</b> Every AI call is logged with model name, latency, and a hash of the prompt. Check the database table <code class="text-zinc-500">zuma_ai_audit_log</code>.</p>`},
+{id:"providers",icon:"⚙",title:"Cloud Providers",body:`
+<p>The <b>Cloud Providers</b> page (<code class="text-zuma">/providers</code>) is where you connect your cloud accounts to Zuma.</p>
+<p class="mt-2"><b>Supported providers:</b></p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-orange-400 font-medium w-32">🟠 AWS</td><td class="py-1.5 text-zinc-400">Access Key ID + Secret Access Key + Region. Needs SecurityAudit policy for scans, GuardDutyFullAccess for detections.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-blue-400 font-medium">🔵 GCP</td><td class="py-1.5 text-zinc-400">Project ID + Service Account JSON file path. Needs Security Center and Viewer roles.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-cyan-400 font-medium">🔷 Azure</td><td class="py-1.5 text-zinc-400">Client ID + Client Secret + Tenant ID + Subscription ID. Needs Reader and Security Reader roles.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">☸️ Kubernetes</td><td class="py-1.5 text-zinc-400">Kubeconfig file path + context name.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">📧 Microsoft 365</td><td class="py-1.5 text-zinc-400">Client ID + Client Secret + Tenant ID.</td></tr>
+<tr><td class="py-1.5 text-white font-medium">🐙 GitHub</td><td class="py-1.5 text-zinc-400">Personal Access Token + Organization name.</td></tr>
+</tbody></table>
+<p class="mt-2"><b>For each provider you can:</b></p>
+<ul class="list-disc list-inside mt-1 space-y-1 text-zinc-400">
+<li><b class="text-white">Save</b> credentials (stored in the database, not in files)</li>
+<li><b class="text-white">Test Connection</b> — verifies the credentials work</li>
+<li><b class="text-white">Check Permissions</b> (AWS only) — tests if your IAM user has the required policies</li>
+</ul>
+<p class="mt-2 text-yellow-400 text-xs">⚠ Credentials are stored in the database. In production, use a dedicated IAM user with minimal permissions (SecurityAudit policy for AWS).</p>`},
+{id:"severity",icon:"🔴",title:"Severity Levels",body:`
+<p>Every security finding has a severity level. Here's what each means and how urgently you should act:</p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-2 w-24"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-pink-500/15 text-pink-400 border border-pink-500/30">critical</span></td><td class="py-2 text-white font-medium w-28">Fix immediately</td><td class="py-2 text-zinc-400">Active exploitation possible. Data breach, account compromise, or service disruption is imminent or already happening. Examples: root account has no MFA, S3 bucket is publicly writable, security groups allow 0.0.0.0/0 on all ports.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30">high</span></td><td class="py-2 text-white font-medium">Fix within 24 hours</td><td class="py-2 text-zinc-400">Significant security weakness that could be exploited. Examples: CloudTrail not enabled, GuardDuty disabled, EBS volumes unencrypted, IAM users without MFA.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30">medium</span></td><td class="py-2 text-white font-medium">Fix within 1 week</td><td class="py-2 text-zinc-400">Security best practice violation that increases risk. Examples: S3 bucket versioning disabled, VPC flow logs not enabled, access keys not rotated in 90 days.</td></tr>
+<tr><td class="py-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">low</span></td><td class="py-2 text-white font-medium">Fix when possible</td><td class="py-2 text-zinc-400">Minor configuration improvement. Examples: IAM Access Analyzer not enabled in a region, tags missing on resources, non-critical logging gaps.</td></tr>
+</tbody></table>`},
+{id:"nigerian",icon:"🇳🇬",title:"Nigerian Compliance (NITDA & NDPA)",body:`
+<p>Zuma includes two Nigerian regulatory frameworks that are <b>not available in standard Prowler</b>:</p>
+<p class="mt-3"><b class="text-[#9FD655]">NITDA Cybersecurity Framework</b></p>
+<p class="mt-1">The National Information Technology Development Agency framework for securing government IT systems. It covers 5 control categories:</p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium w-16">CC-1</td><td class="py-1.5 text-zinc-400"><b class="text-white">Identity & Access Management</b> — MFA, least privilege, access key rotation, unused account cleanup</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">CC-2</td><td class="py-1.5 text-zinc-400"><b class="text-white">Data Protection & Encryption</b> — encryption at rest (S3, RDS, EBS), encryption in transit (TLS), KMS key rotation</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">CC-3</td><td class="py-1.5 text-zinc-400"><b class="text-white">Audit Logging & Monitoring</b> — CloudTrail multi-region, log validation, Config recorder, VPC flow logs</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">CC-4</td><td class="py-1.5 text-zinc-400"><b class="text-white">Network Security</b> — security group restrictions, no public S3/RDS/EC2, VPC flow logs</td></tr>
+<tr><td class="py-1.5 text-white font-medium">CC-5</td><td class="py-1.5 text-zinc-400"><b class="text-white">Incident Response & Recovery</b> — backups enabled, GuardDuty active, SecurityHub enabled, CloudWatch alarms</td></tr>
+</tbody></table>
+<p class="mt-3"><b class="text-[#9FD655]">NDPA 2023 (Nigeria Data Protection Act)</b></p>
+<p class="mt-1">Nigeria's primary data protection law, enforced by the Nigeria Data Protection Commission (NDPC). Key articles mapped to cloud checks:</p>
+<table class="w-full mt-2 text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium w-24">Section 24</td><td class="py-1.5 text-zinc-400"><b class="text-white">Data Security</b> — encryption at rest and in transit, KMS key rotation</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">Section 25</td><td class="py-1.5 text-zinc-400"><b class="text-white">Access Control</b> — MFA, least privilege, no root access keys</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">Section 26</td><td class="py-1.5 text-zinc-400"><b class="text-white">Audit & Records</b> — CloudTrail, Config recorder, log file validation</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">Section 27</td><td class="py-1.5 text-zinc-400"><b class="text-white">Breach Notification</b> — GuardDuty, SecurityHub, CloudWatch alarms (72-hour notification requirement)</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-1.5 text-white font-medium">Section 34</td><td class="py-1.5 text-zinc-400"><b class="text-white">Data Minimisation</b> — no public S3, no public RDS, no public EC2</td></tr>
+<tr><td class="py-1.5 text-white font-medium">Section 43</td><td class="py-1.5 text-zinc-400"><b class="text-white">Cross-border Transfer</b> — S3 bucket policies, CloudFront HTTPS, ACM certificate management</td></tr>
+</tbody></table>`},
+{id:"glossary",icon:"📖",title:"Glossary",body:`
+<table class="w-full text-xs"><tbody>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium w-40">CSPM</td><td class="py-2 text-zinc-400">Cloud Security Posture Management — a platform that continuously monitors cloud infrastructure for security misconfigurations</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Prowler</td><td class="py-2 text-zinc-400">The open-source cloud security tool that Zuma is built on. It runs hundreds of security checks against AWS, GCP, Azure, and more.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">UBA</td><td class="py-2 text-zinc-400">User & Entity Behaviour Analytics — tracking how cloud entities behave over time to detect anomalies</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Entity</td><td class="py-2 text-zinc-400">Any cloud resource that can be a threat source: IAM user, service account, VM, IP address, S3 bucket</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Risk Score</td><td class="py-2 text-zinc-400">0–100 score assigned to each entity based on severity and frequency of findings. Higher = more dangerous.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Finding</td><td class="py-2 text-zinc-400">A single security check result. Can be PASS (good), FAIL (needs fixing), or MANUAL (requires human review).</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Check</td><td class="py-2 text-zinc-400">A specific security rule that Prowler evaluates. e.g. "iam_root_mfa_enabled" checks if the root account has MFA.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Alert</td><td class="py-2 text-zinc-400">A notification fired when a UBA rule matches — e.g. critical finding detected, risk score exceeds threshold, or anomalous behaviour detected.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Anomaly</td><td class="py-2 text-zinc-400">A deviation from normal behaviour — rare finding type, unusual time of day, or activity from a new region.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Baseline</td><td class="py-2 text-zinc-400">The "normal" behaviour profile for an entity, built over 7 days. Used to detect anomalies.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">GuardDuty</td><td class="py-2 text-zinc-400">AWS threat detection service. Monitors for unauthorized access, compromised instances, and malicious activity.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">SCC</td><td class="py-2 text-zinc-400">Google Cloud Security Command Center — GCP's equivalent of GuardDuty.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Defender</td><td class="py-2 text-zinc-400">Microsoft Defender for Cloud — Azure's threat detection and security posture service.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">ARN</td><td class="py-2 text-zinc-400">Amazon Resource Name — unique identifier for any AWS resource (e.g. arn:aws:s3:::my-bucket)</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">IAM</td><td class="py-2 text-zinc-400">Identity and Access Management — controls who can do what in your cloud account</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">MFA</td><td class="py-2 text-zinc-400">Multi-Factor Authentication — requires a second form of verification (phone, hardware key) beyond just a password</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">MCP</td><td class="py-2 text-zinc-400">Model Context Protocol — the protocol Zuma's AI uses to call tools and query real data before answering questions</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Groq</td><td class="py-2 text-zinc-400">Cloud AI inference provider. Fast but sends data externally. Use for testing only, not production.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">Ollama</td><td class="py-2 text-zinc-400">Local AI runtime. Runs models on your own server. No data leaves your network. Recommended for government use.</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">B2G</td><td class="py-2 text-zinc-400">Business-to-Government — software sold directly to government agencies</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">NITDA</td><td class="py-2 text-zinc-400">National Information Technology Development Agency — Nigeria's IT regulatory body</td></tr>
+<tr class="border-b border-zinc-800"><td class="py-2 text-zuma font-medium">NDPA</td><td class="py-2 text-zinc-400">Nigeria Data Protection Act (2023) — Nigeria's primary data protection law, similar to GDPR</td></tr>
+<tr><td class="py-2 text-zuma font-medium">NDPC</td><td class="py-2 text-zinc-400">Nigeria Data Protection Commission — the body that enforces the NDPA</td></tr>
+</tbody></table>`},
+];
+const container = document.getElementById('help-sections');
+sections.forEach(s => {
+  container.innerHTML += `<div id="${s.id}" class="scroll-mt-8">
+    <h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">
+      <span class="w-6 h-6 rounded bg-zuma/20 flex items-center justify-center text-xs text-zuma">${s.icon}</span> ${s.title}
+    </h2>
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 text-sm text-zinc-300 leading-relaxed">${s.body}</div>
+  </div>`;
+});
+</script>
+{% endblock %}

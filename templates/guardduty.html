@@ -1,0 +1,228 @@
+{% extends "base.html" %}{% set active = "guardduty" %}
+{% block title %}Zuma — Cloud Detections{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-xl font-bold">Cloud Detections</h1>
+    <p class="text-xs text-zinc-500 mt-1">AWS GuardDuty · GCP Security Command Center · Azure Defender</p>
+  </div>
+  <div class="flex gap-2">
+    <button onclick="pollAll()" id="pollBtn" class="rounded-lg border border-zinc-700 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800">Poll All Providers</button>
+  </div>
+</div>
+
+<!-- Provider status cards -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+  <!-- AWS -->
+  <div id="aws-card" class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <div class="flex items-center gap-2 mb-2">
+      <span class="text-lg">🟠</span>
+      <span class="text-sm font-semibold text-white">AWS GuardDuty</span>
+      <span id="aws-dot" class="ml-auto w-2 h-2 rounded-full bg-zinc-600 animate-pulse"></span>
+    </div>
+    <p id="aws-status" class="text-xs text-zinc-500">Checking...</p>
+    <div class="flex gap-2 mt-2">
+      <button id="aws-action" class="hidden rounded px-2 py-1 text-xs"></button>
+    </div>
+  </div>
+  <!-- GCP -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <div class="flex items-center gap-2 mb-2">
+      <span class="text-lg">🔵</span>
+      <span class="text-sm font-semibold text-white">GCP SCC</span>
+      <span id="gcp-dot" class="ml-auto w-2 h-2 rounded-full bg-zinc-600 animate-pulse"></span>
+    </div>
+    <p id="gcp-status" class="text-xs text-zinc-500">{% if 'gcp' in configured %}Checking...{% else %}Not configured{% endif %}</p>
+    {% if 'gcp' not in configured %}
+    <a href="/providers" class="inline-block mt-2 rounded px-2 py-1 text-xs bg-zinc-800 text-zinc-400 hover:text-white">Configure</a>
+    {% endif %}
+  </div>
+  <!-- Azure -->
+  <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <div class="flex items-center gap-2 mb-2">
+      <span class="text-lg">🔷</span>
+      <span class="text-sm font-semibold text-white">Azure Defender</span>
+      <span id="azure-dot" class="ml-auto w-2 h-2 rounded-full bg-zinc-600 {% if 'azure' in configured %}animate-pulse{% endif %}"></span>
+    </div>
+    <p id="azure-status" class="text-xs text-zinc-500">{% if 'azure' in configured %}Checking...{% else %}Not configured{% endif %}</p>
+    {% if 'azure' not in configured %}
+    <a href="/providers" class="inline-block mt-2 rounded px-2 py-1 text-xs bg-zinc-800 text-zinc-400 hover:text-white">Configure</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Message box -->
+<div id="msg-box" class="hidden mb-4 rounded-lg border px-4 py-3 text-sm"></div>
+
+<!-- Filter bar -->
+{% if findings %}
+<div class="flex items-center gap-3 mb-3">
+  <span class="text-xs text-zinc-500">{{ findings|length }} findings</span>
+  <select id="f-provider" onchange="filterFindings()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+    <option value="">All providers</option>
+    <option value="aws">AWS</option>
+    <option value="gcp">GCP</option>
+    <option value="azure">Azure</option>
+  </select>
+  <select id="f-severity" onchange="filterFindings()" class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white">
+    <option value="">All severities</option>
+    <option value="critical">Critical</option>
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+  </select>
+  <input id="f-search" oninput="filterFindings()" placeholder="Search..." class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-white w-32 focus:border-[#9FD655] focus:outline-none">
+</div>
+
+<div class="rounded-xl border border-zinc-800 overflow-hidden">
+<table class="w-full text-sm"><thead><tr class="border-b border-zinc-800 bg-zinc-900/80">
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Provider</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Severity</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Type</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Title</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Region</th>
+<th class="px-4 py-3 text-left text-xs text-zinc-500">Detected</th>
+</tr></thead><tbody id="findings-body" class="divide-y divide-zinc-800">
+{% for f in findings %}
+<tr class="hover:bg-zinc-800/40 finding-row" data-provider="{{ f.provider }}" data-severity="{{ f.severity }}" data-text="{{ f.type }} {{ f.title }} {{ f.region }}">
+<td class="px-4 py-3">
+  <span class="px-2 py-0.5 rounded text-xs font-mono
+    {% if f.provider == 'aws' %}bg-orange-500/10 text-orange-400
+    {% elif f.provider == 'gcp' %}bg-blue-500/10 text-blue-400
+    {% elif f.provider == 'azure' %}bg-cyan-500/10 text-cyan-400
+    {% else %}bg-zinc-700 text-zinc-300{% endif %}">{{ f.provider|upper }}</span>
+</td>
+<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold border
+  {% if f.severity == 'critical' %}bg-pink-500/15 text-pink-400 border-pink-500/30
+  {% elif f.severity == 'high' %}bg-red-500/15 text-red-400 border-red-500/30
+  {% elif f.severity == 'medium' %}bg-orange-500/15 text-orange-400 border-orange-500/30
+  {% else %}bg-yellow-500/15 text-yellow-400 border-yellow-500/30{% endif %}">{{ f.severity }}</span></td>
+<td class="px-4 py-3 text-xs text-zinc-400 max-w-[200px] truncate">{{ f.type }}</td>
+<td class="px-4 py-3 text-xs text-white max-w-[250px] truncate">{{ f.title }}</td>
+<td class="px-4 py-3 text-xs text-zinc-500">{{ f.region }}</td>
+<td class="px-4 py-3 text-xs text-zinc-600">{{ f.detected_at[:16] }}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="text-center py-16 rounded-xl border border-zinc-800 bg-zinc-900/40">
+  <p class="text-sm text-zinc-500 mb-2">No findings yet</p>
+  <p class="text-xs text-zinc-600">Configure a cloud provider and enable detection services to start.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// AWS GuardDuty status check
+fetch('/api/guardduty/status').then(r=>r.json()).then(d=>{
+  const dot = document.getElementById('aws-dot');
+  const status = document.getElementById('aws-status');
+  const btn = document.getElementById('aws-action');
+  dot.classList.remove('animate-pulse');
+  if(d.status === 'active'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-[#9FD655]';
+    status.textContent = d.msg;
+    status.className = 'text-xs text-[#9FD655]';
+  } else if(d.status === 'inactive' || d.status === 'suspended'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-yellow-400';
+    status.textContent = d.msg;
+    btn.classList.remove('hidden');
+    btn.textContent = 'Enable';
+    btn.className = 'rounded px-2 py-1 text-xs bg-[#9FD655] text-black font-semibold';
+    btn.onclick = function(){
+      fetch('/api/guardduty/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'enable'})})
+      .then(r=>r.json()).then(()=>location.reload());
+    };
+  } else if(d.status === 'no_creds'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-zinc-600';
+    status.textContent = 'Not configured';
+    btn.classList.remove('hidden');
+    btn.textContent = 'Configure';
+    btn.className = 'rounded px-2 py-1 text-xs bg-zinc-800 text-zinc-400';
+    btn.onclick = function(){ window.location='/providers'; };
+  } else {
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-red-400';
+    status.textContent = d.msg || 'Error';
+    status.className = 'text-xs text-red-400';
+  }
+});
+
+// GCP SCC status check
+{% if 'gcp' in configured %}
+fetch('/api/guardduty/gcp-status').then(r=>r.json()).then(d=>{
+  const dot = document.getElementById('gcp-dot');
+  const status = document.getElementById('gcp-status');
+  dot.classList.remove('animate-pulse');
+  if(d.status === 'active'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-[#9FD655]';
+    status.textContent = d.msg;
+    status.className = 'text-xs text-[#9FD655]';
+  } else if(d.status === 'not_activated'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-yellow-400';
+    status.innerHTML = '<span class="text-yellow-400">SCC not activated.</span> <a href="'+d.msg.split('Go to: ')[1]+'" target="_blank" class="text-zuma hover:underline">Activate now ↗</a>';
+  } else if(d.status === 'disabled'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-yellow-400';
+    status.innerHTML = '<span class="text-yellow-400">API disabled.</span> <a href="'+d.msg.split('Enable it at: ')[1]+'" target="_blank" class="text-zuma hover:underline">Enable API ↗</a>';
+  } else {
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-red-400';
+    status.textContent = d.msg || 'Error';
+    status.className = 'text-xs text-red-400';
+  }
+});
+{% endif %}
+
+// Azure Defender status check
+{% if 'azure' in configured %}
+fetch('/api/guardduty/azure-status').then(r=>r.json()).then(d=>{
+  const dot = document.getElementById('azure-dot');
+  const status = document.getElementById('azure-status');
+  dot.classList.remove('animate-pulse');
+  if(d.status === 'active'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-[#9FD655]';
+    status.textContent = d.msg;
+    status.className = 'text-xs text-[#9FD655]';
+  } else if(d.status === 'no_perms'){
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-red-400';
+    status.textContent = d.msg;
+    status.className = 'text-xs text-red-400';
+  } else {
+    dot.className = 'ml-auto w-2 h-2 rounded-full bg-red-400';
+    status.textContent = d.msg || 'Error';
+    status.className = 'text-xs text-red-400';
+  }
+});
+{% endif %}
+
+function pollAll(){
+  const btn = document.getElementById('pollBtn');
+  btn.disabled = true; btn.textContent = 'Polling...';
+  fetch('/api/guardduty/poll',{method:'POST'}).then(r=>r.json()).then(d=>{
+    const el = document.getElementById('msg-box');
+    el.classList.remove('hidden');
+    if(d.error){
+      el.className = 'mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400';
+      el.textContent = d.error;
+    } else {
+      el.className = 'mb-4 rounded-lg border border-[#9FD655]/30 bg-[#9FD655]/10 px-4 py-3 text-sm text-[#9FD655]';
+      el.textContent = d.new_findings + ' new findings (' + d.total + ' total)';
+      setTimeout(()=>location.reload(), 1500);
+    }
+    btn.disabled = false; btn.textContent = 'Poll All Providers';
+  });
+}
+
+function filterFindings(){
+  const prov = document.getElementById('f-provider').value;
+  const sev = document.getElementById('f-severity').value;
+  const search = document.getElementById('f-search').value.toLowerCase();
+  document.querySelectorAll('.finding-row').forEach(row=>{
+    let show = true;
+    if(prov && row.dataset.provider !== prov) show = false;
+    if(sev && row.dataset.severity !== sev) show = false;
+    if(search && !row.dataset.text.toLowerCase().includes(search)) show = false;
+    row.style.display = show ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

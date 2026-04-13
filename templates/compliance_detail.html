@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% set active = "compliance" %}
+{% block title %}Zuma — {{ fw.name }}{% endblock %}
+{% block content %}
+<div class="max-w-6xl">
+
+<div class="flex items-center gap-3 mb-6">
+  <a href="/compliance" class="text-xs text-zinc-500 hover:text-white">← Compliance</a>
+  <span class="text-zinc-700">/</span>
+  <span class="text-xs text-zinc-400">{{ fw.name }}</span>
+</div>
+
+<!-- Header -->
+<div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 mb-6">
+  <div class="flex items-start justify-between">
+    <div>
+      <h1 class="text-lg font-bold text-white">{{ fw.name }}</h1>
+      <p class="text-xs text-zinc-500 mt-1">{{ fw.requirements|length }} requirements · Scan {{ fw.scan_id }} · {{ fw.scan_started[:16] }}</p>
+    </div>
+    <div class="text-right">
+      <div class="text-3xl font-bold {% if fw.pass_rate >= 70 %}text-[#9FD655]{% elif fw.pass_rate >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ fw.pass_rate }}%</div>
+      <p class="text-xs text-zinc-500">compliance rate</p>
+    </div>
+  </div>
+  <div class="mt-4 h-3 rounded-full bg-zinc-800">
+    <div class="h-full rounded-full {% if fw.pass_rate >= 70 %}bg-[#9FD655]{% elif fw.pass_rate >= 40 %}bg-orange-400{% else %}bg-red-400{% endif %}" style="width:{{ fw.pass_rate }}%"></div>
+  </div>
+  <div class="flex gap-6 mt-3 text-xs">
+    <span class="text-[#9FD655]">✓ {{ fw.pass }} passed</span>
+    <span class="text-red-400">✗ {{ fw.fail }} failed</span>
+    <span class="text-zinc-500">{{ fw.total }} total checks</span>
+  </div>
+</div>
+
+<!-- Stats cards -->
+<div class="grid grid-cols-3 gap-3 mb-6">
+  <div class="rounded-xl border border-[#9FD655]/20 bg-[#9FD655]/5 p-4 text-center">
+    <p class="text-2xl font-bold text-[#9FD655]">{{ fw.requirements|selectattr("pass_rate", "equalto", 100)|list|length }}</p>
+    <p class="text-xs text-zinc-500">Fully Compliant</p>
+  </div>
+  <div class="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4 text-center">
+    <p class="text-2xl font-bold text-orange-400">{{ fw.requirements|selectattr("fail", "gt", 0)|selectattr("pass", "gt", 0)|list|length }}</p>
+    <p class="text-xs text-zinc-500">Partially Compliant</p>
+  </div>
+  <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-center">
+    <p class="text-2xl font-bold text-red-400">{{ fw.requirements|selectattr("pass_rate", "equalto", 0)|list|length }}</p>
+    <p class="text-xs text-zinc-500">Non-Compliant</p>
+  </div>
+</div>
+
+<!-- Requirements list -->
+<div class="space-y-2">
+{% for req in fw.requirements %}
+<details class="group rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+  <summary class="flex items-center gap-3 px-5 py-4 cursor-pointer hover:bg-zinc-800/30">
+    <!-- Status indicator -->
+    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0
+      {% if req.pass_rate == 100 %}bg-[#9FD655]/15 text-[#9FD655]
+      {% elif req.pass_rate == 0 %}bg-red-500/15 text-red-400
+      {% else %}bg-orange-500/15 text-orange-400{% endif %}">
+      {% if req.pass_rate == 100 %}✓{% elif req.pass_rate == 0 %}✗{% else %}◐{% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-medium text-white">{{ req.id }}</p>
+      <p class="text-xs text-zinc-500">{{ req.total }} checks · {{ req.pass }} pass · {{ req.fail }} fail</p>
+    </div>
+    <!-- Pass rate -->
+    <div class="w-20 shrink-0">
+      <div class="text-right text-sm font-bold tabular-nums
+        {% if req.pass_rate >= 70 %}text-[#9FD655]{% elif req.pass_rate >= 40 %}text-orange-400{% else %}text-red-400{% endif %}">{{ req.pass_rate }}%</div>
+      <div class="h-1.5 rounded-full bg-zinc-800 mt-1">
+        <div class="h-full rounded-full {% if req.pass_rate >= 70 %}bg-[#9FD655]{% elif req.pass_rate >= 40 %}bg-orange-400{% else %}bg-red-400{% endif %}" style="width:{{ req.pass_rate }}%"></div>
+      </div>
+    </div>
+    <svg class="w-4 h-4 text-zinc-600 shrink-0 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+  </summary>
+
+  <!-- Expanded checks -->
+  <div class="border-t border-zinc-800 divide-y divide-zinc-800/50">
+    {% for c in req.checks %}
+    <div class="px-5 py-3 {% if c.status == 'FAIL' %}bg-red-500/[0.02]{% endif %}">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="px-1.5 py-0.5 rounded text-xs font-bold {% if c.status == 'PASS' %}bg-[#9FD655]/15 text-[#9FD655]{% else %}bg-red-500/15 text-red-400{% endif %}">{{ c.status }}</span>
+        <span class="px-1.5 py-0.5 rounded text-xs border {% if c.severity == 'critical' %}border-pink-500/30 text-pink-400{% elif c.severity == 'high' %}border-red-500/30 text-red-400{% elif c.severity == 'medium' %}border-orange-500/30 text-orange-400{% else %}border-yellow-500/30 text-yellow-400{% endif %}">{{ c.severity }}</span>
+        <span class="text-xs text-white font-medium flex-1 truncate">{{ c.check_title or c.check_id }}</span>
+        <span class="text-xs text-zinc-600">{{ c.service }} · {{ c.region }}</span>
+      </div>
+      <p class="text-xs text-zinc-500 font-mono truncate ml-[52px]">{{ c.resource }}</p>
+      {% if c.status == 'FAIL' and c.description %}
+      <p class="text-xs text-zinc-400 mt-1 ml-[52px]">{{ c.description }}</p>
+      {% endif %}
+      {% if c.status == 'FAIL' and c.risk %}
+      <div class="ml-[52px] mt-2 rounded border border-red-500/20 bg-red-500/5 px-3 py-2">
+        <p class="text-xs text-red-400 font-semibold">⚠ Risk</p>
+        <p class="text-xs text-zinc-400">{{ c.risk }}</p>
+      </div>
+      {% endif %}
+      {% if c.status == 'FAIL' and c.recommendation %}
+      <div class="ml-[52px] mt-1 rounded border border-yellow-500/20 bg-yellow-500/5 px-3 py-2">
+        <p class="text-xs text-yellow-400 font-semibold">💡 Fix</p>
+        <p class="text-xs text-zinc-400">{{ c.recommendation }}</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endfor %}
+</div>
+
+</div>
+{% endblock %}
