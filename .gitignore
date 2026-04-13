@@ -60,7 +60,6 @@ Thumbs.db
 .docker/
 
 # ── Screenshots / debug artifacts ────────────────────────────────────────
-*.png
-!docs/images/*.png
+!zuma-dashboard.png
 scan_rendered.html
 script_only.js
